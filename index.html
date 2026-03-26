@@ -4,511 +4,878 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ISL — Indian Sign Language</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
 <style>
+/* ═══════════════════════════════════════
+   DESIGN SYSTEM — Deep Teal / Amber ISL
+═══════════════════════════════════════ */
 :root{
-  --bg:#04060f;--surf:#0d1220;--surf2:#111827;--surf3:#161e30;
-  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
-  --accent:#6c63ff;--accent2:#9d97ff;--accent3:#a78bfa;
-  --gold:#f59e0b;--gold2:#fbbf24;--teal:#06d6a0;--rose:#f43f5e;
-  --text:#eef2ff;--text2:#94a3b8;--text3:#475569;
-  --shadow:0 20px 60px rgba(0,0,0,0.55);
+  --bg:#020b12;
+  --bg2:#041018;
+  --s1:#071a26;
+  --s2:#0c2234;
+  --s3:#102840;
+  --border:rgba(255,255,255,0.06);
+  --border2:rgba(255,255,255,0.12);
+  --accent:#00c9a7;
+  --accent2:#00e5c0;
+  --amber:#f59e0b;
+  --amber2:#fbbf24;
+  --blue:#3b82f6;
+  --rose:#f43f5e;
+  --text:#e8f4f1;
+  --text2:#7fb3a0;
+  --text3:#3d6b5a;
+  --shadow:0 24px 64px rgba(0,0,0,0.7);
+  --glow:0 0 40px rgba(0,201,167,0.15);
+  --r:16px;
 }
 *{margin:0;padding:0;box-sizing:border-box;}
-body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+html{scroll-behavior:smooth;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
 
-/* BG */
-.bg-mesh{position:fixed;inset:0;z-index:0;pointer-events:none;}
-.bg-mesh::before{content:'';position:absolute;width:900px;height:900px;background:radial-gradient(circle,rgba(108,99,255,0.1) 0%,transparent 65%);top:-300px;left:-200px;animation:bm1 22s ease-in-out infinite;}
-.bg-mesh::after{content:'';position:absolute;width:700px;height:700px;background:radial-gradient(circle,rgba(6,214,160,0.07) 0%,transparent 65%);bottom:-150px;right:-150px;animation:bm2 28s ease-in-out infinite;}
-@keyframes bm1{0%,100%{transform:translate(0,0);}50%{transform:translate(120px,80px);}}
-@keyframes bm2{0%,100%{transform:translate(0,0);}50%{transform:translate(-80px,-60px);}}
-.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(108,99,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,0.025) 1px,transparent 1px);background-size:56px 56px;}
+/* ─── ANIMATED BACKGROUND ─── */
+.bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+.bg-canvas::before{
+  content:'';position:absolute;
+  width:1000px;height:1000px;
+  background:radial-gradient(ellipse,rgba(0,201,167,0.07) 0%,transparent 65%);
+  top:-300px;left:-300px;
+  animation:bgm1 25s ease-in-out infinite;
+}
+.bg-canvas::after{
+  content:'';position:absolute;
+  width:800px;height:800px;
+  background:radial-gradient(ellipse,rgba(245,158,11,0.05) 0%,transparent 65%);
+  bottom:-200px;right:-200px;
+  animation:bgm2 30s ease-in-out infinite;
+}
+.bg-lines{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,201,167,0.02) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,201,167,0.02) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+.noise{
+  position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+@keyframes bgm1{0%,100%{transform:translate(0,0) scale(1);}33%{transform:translate(80px,60px) scale(1.08);}66%{transform:translate(-40px,100px) scale(0.95);}}
+@keyframes bgm2{0%,100%{transform:translate(0,0) scale(1);}33%{transform:translate(-70px,-50px) scale(1.05);}66%{transform:translate(50px,-80px) scale(1.1);}}
 
-/* NAV */
-nav{position:sticky;top:0;z-index:300;height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;background:rgba(4,6,15,0.82);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);}
-.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.45rem;display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);}
-.lmark{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),var(--accent3));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;box-shadow:0 4px 20px rgba(108,99,255,0.4);}
-.ltxt{background:linear-gradient(90deg,#fff,var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.nav-links{display:flex;gap:2px;list-style:none;}
-.nav-links a{display:flex;align-items:center;gap:6px;padding:8px 14px;color:var(--text3);text-decoration:none;font-size:0.86rem;font-weight:600;border-radius:10px;transition:all 0.2s;cursor:pointer;border:1px solid transparent;}
-.nav-links a:hover{color:var(--text2);background:var(--surf2);}
-.nav-links a.active{color:var(--accent2);background:rgba(108,99,255,0.1);border-color:rgba(108,99,255,0.2);}
-.nav-r{display:flex;align-items:center;gap:10px;}
-.badge-india{display:flex;align-items:center;gap:6px;padding:6px 14px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.22);border-radius:20px;font-size:0.76rem;font-weight:700;color:var(--gold2);}
-.btn-admin{padding:8px 18px;background:linear-gradient(135deg,var(--accent),#5855d6);border:none;border-radius:10px;color:#fff;font-size:0.84rem;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 4px 18px rgba(108,99,255,0.35);transition:all 0.2s;display:flex;align-items:center;gap:6px;}
-.btn-admin:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(108,99,255,0.5);}
+/* ─── NAV ─── */
+nav{
+  position:sticky;top:0;z-index:400;
+  height:70px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;
+  background:rgba(2,11,18,0.88);
+  backdrop-filter:blur(28px) saturate(1.5);
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  display:flex;align-items:center;gap:12px;
+  text-decoration:none;cursor:pointer;
+}
+.logo-mark{
+  position:relative;
+  width:42px;height:42px;
+  background:linear-gradient(135deg,var(--accent),#00a88c);
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;
+  box-shadow:0 4px 20px rgba(0,201,167,0.35),inset 0 1px 0 rgba(255,255,255,0.15);
+  overflow:hidden;
+}
+.logo-mark::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent 50%);}
+.logo-text{
+  font-family:'Outfit',sans-serif;
+  font-weight:900;font-size:1.5rem;letter-spacing:-0.02em;
+  background:linear-gradient(135deg,#fff 30%,var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.logo-sub{font-size:0.7rem;color:var(--text3);font-weight:500;letter-spacing:0.06em;text-transform:uppercase;margin-top:-2px;}
 
-/* HERO */
-.hero{position:relative;z-index:1;padding:6rem 2rem 3.5rem;text-align:center;overflow:hidden;}
-.hero-eye{display:inline-flex;align-items:center;gap:8px;padding:6px 18px;background:rgba(108,99,255,0.1);border:1px solid rgba(108,99,255,0.28);border-radius:20px;font-size:0.77rem;font-weight:700;color:var(--accent2);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:1.8rem;animation:fd 0.6s ease both;}
-.hero-eye .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:pulse 2s infinite;}
-.hero h1{font-family:'Syne',sans-serif;font-size:clamp(2.8rem,6.5vw,5.2rem);font-weight:800;line-height:1.04;margin-bottom:1.4rem;animation:fd 0.6s ease 0.1s both;}
-.hero h1 .grad{background:linear-gradient(90deg,var(--accent2),var(--accent3),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.hero-p{color:var(--text2);font-size:1.05rem;max-width:520px;margin:0 auto 2.5rem;line-height:1.78;animation:fd 0.6s ease 0.2s both;}
-.hero-btns{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;animation:fd 0.6s ease 0.3s both;}
-.btn-hp{padding:13px 30px;background:linear-gradient(135deg,var(--accent),#5855d6);border:none;border-radius:12px;color:#fff;font-size:0.93rem;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 8px 28px rgba(108,99,255,0.38);transition:all 0.25s;display:flex;align-items:center;gap:8px;}
-.btn-hp:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(108,99,255,0.55);}
-.btn-hg{padding:13px 30px;background:transparent;border:1.5px solid var(--border2);border-radius:12px;color:var(--text2);font-size:0.93rem;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all 0.25s;display:flex;align-items:center;gap:8px;}
-.btn-hg:hover{border-color:var(--accent2);color:var(--text);background:rgba(108,99,255,0.07);}
-.hero-stats{display:flex;justify-content:center;gap:36px;flex-wrap:wrap;margin-top:3.5rem;padding-top:3rem;border-top:1px solid var(--border);animation:fu 0.6s ease 0.5s both;}
-.hs{text-align:center;}
-.hs-n{font-family:'Syne',sans-serif;font-size:1.9rem;font-weight:800;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.hs-l{font-size:0.75rem;color:var(--text3);margin-top:4px;}
+.nav-pills{display:flex;gap:2px;list-style:none;}
+.nav-pills a{
+  display:flex;align-items:center;gap:7px;
+  padding:8px 16px;
+  color:var(--text3);text-decoration:none;
+  font-size:0.875rem;font-weight:600;
+  border-radius:10px;transition:all 0.22s;cursor:pointer;
+  border:1px solid transparent;letter-spacing:0.01em;
+}
+.nav-pills a:hover{color:var(--text2);background:rgba(255,255,255,0.04);}
+.nav-pills a.on{color:var(--accent2);background:rgba(0,201,167,0.1);border-color:rgba(0,201,167,0.2);}
+.nav-right{display:flex;align-items:center;gap:10px;}
+.india-chip{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 14px;
+  background:rgba(245,158,11,0.08);
+  border:1px solid rgba(245,158,11,0.2);
+  border-radius:20px;
+  font-size:0.76rem;font-weight:700;color:var(--amber2);
+  letter-spacing:0.04em;
+}
+.admin-btn{
+  display:flex;align-items:center;gap:7px;
+  padding:9px 20px;
+  background:linear-gradient(135deg,var(--accent),#009980);
+  border:none;border-radius:11px;
+  color:#001a14;font-size:0.875rem;font-weight:800;
+  cursor:pointer;font-family:'Outfit',sans-serif;
+  box-shadow:0 4px 20px rgba(0,201,167,0.3);
+  transition:all 0.22s;letter-spacing:0.01em;
+}
+.admin-btn:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(0,201,167,0.45);}
 
-/* Floating decorations */
-.fsign{position:absolute;font-size:3rem;opacity:0.035;animation:floatUp linear infinite;pointer-events:none;}
-@keyframes floatUp{0%{transform:translateY(110vh) rotate(0);opacity:0;}8%{opacity:0.035;}92%{opacity:0.035;}100%{transform:translateY(-15vh) rotate(360deg);opacity:0;}}
+/* ─── HERO ─── */
+.hero{
+  position:relative;z-index:1;
+  padding:7rem 2rem 4rem;
+  text-align:center;overflow:hidden;
+}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:7px 18px;
+  background:rgba(0,201,167,0.08);
+  border:1px solid rgba(0,201,167,0.22);
+  border-radius:20px;
+  font-size:0.77rem;font-weight:700;color:var(--accent);
+  letter-spacing:0.07em;text-transform:uppercase;
+  margin-bottom:2rem;
+  animation:fadeD .7s ease both;
+}
+.hero-tag-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:glow 2s infinite;}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(0,201,167,0.5);}50%{box-shadow:0 0 0 6px rgba(0,201,167,0);}}
+.hero h1{
+  font-family:'Outfit',sans-serif;
+  font-size:clamp(3rem,7vw,5.8rem);
+  font-weight:900;
+  line-height:1.02;
+  letter-spacing:-0.03em;
+  margin-bottom:1.5rem;
+  animation:fadeD .7s .1s ease both;
+}
+.h1-white{color:#fff;}
+.h1-grad{
+  background:linear-gradient(90deg,var(--accent),var(--amber2),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  display:block;
+}
+.hero-desc{
+  color:var(--text2);font-size:1.05rem;
+  max-width:520px;margin:0 auto 3rem;
+  line-height:1.8;font-weight:400;
+  animation:fadeD .7s .2s ease both;
+}
+.hero-cta{
+  display:flex;justify-content:center;gap:14px;flex-wrap:wrap;
+  animation:fadeD .7s .3s ease both;
+}
+.cta-main{
+  padding:15px 36px;
+  background:linear-gradient(135deg,var(--accent),#009980);
+  border:none;border-radius:14px;
+  color:#001a14;font-size:1rem;font-weight:800;
+  cursor:pointer;font-family:'Outfit',sans-serif;
+  box-shadow:0 8px 32px rgba(0,201,167,0.35);
+  transition:all .25s;display:flex;align-items:center;gap:9px;
+  letter-spacing:0.01em;
+}
+.cta-main:hover{transform:translateY(-3px);box-shadow:0 16px 48px rgba(0,201,167,0.5);}
+.cta-sec{
+  padding:15px 36px;
+  background:transparent;
+  border:1.5px solid var(--border2);
+  border-radius:14px;
+  color:var(--text2);font-size:1rem;font-weight:600;
+  cursor:pointer;font-family:'Outfit',sans-serif;
+  transition:all .25s;display:flex;align-items:center;gap:9px;
+}
+.cta-sec:hover{border-color:rgba(0,201,167,0.4);color:var(--text);background:rgba(0,201,167,0.06);}
 
-/* TAB NAV */
-.tab-nav{display:flex;justify-content:center;gap:0;max-width:580px;margin:0 auto 2.5rem;background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:5px;position:relative;z-index:1;}
-.t-pill{flex:1;padding:9px 14px;border:none;border-radius:10px;background:transparent;color:var(--text3);font-size:0.86rem;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all 0.25s;display:flex;align-items:center;justify-content:center;gap:6px;}
-.t-pill:hover{color:var(--text2);}
-.t-pill.active{background:linear-gradient(135deg,var(--accent),#5855d6);color:#fff;box-shadow:0 4px 18px rgba(108,99,255,0.38);}
+.hero-metrics{
+  display:flex;justify-content:center;gap:48px;flex-wrap:wrap;
+  margin-top:4rem;padding-top:3.5rem;
+  border-top:1px solid var(--border);
+  animation:fadeU .7s .55s ease both;
+}
+.metric{text-align:center;}
+.metric-n{
+  font-family:'Outfit',sans-serif;
+  font-size:2.2rem;font-weight:900;letter-spacing:-0.03em;
+  background:linear-gradient(135deg,var(--amber),var(--amber2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.metric-l{font-size:0.76rem;color:var(--text3);margin-top:5px;font-weight:500;letter-spacing:0.05em;text-transform:uppercase;}
 
-/* SECTIONS */
-.section{display:none;position:relative;z-index:1;padding:0 1.5rem 5rem;}
-.section.active{display:block;animation:fu 0.38s ease;}
-@keyframes fd{from{opacity:0;transform:translateY(-22px);}to{opacity:1;transform:translateY(0);}}
-@keyframes fu{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
-@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+/* Floating signs */
+.float-wrap{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.fsign{
+  position:absolute;font-size:3.5rem;opacity:0;
+  animation:floatSign linear infinite;filter:grayscale(1) brightness(2);
+}
+@keyframes floatSign{
+  0%{opacity:0;transform:translateY(100vh) rotate(0deg);}
+  5%{opacity:0.03;}90%{opacity:0.03;}
+  100%{opacity:0;transform:translateY(-20vh) rotate(340deg);}
+}
+@keyframes fadeD{from{opacity:0;transform:translateY(-22px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeU{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
 
-.sec-hd{text-align:center;margin-bottom:2.5rem;}
-.sec-hd h2{font-family:'Syne',sans-serif;font-size:1.9rem;font-weight:800;margin-bottom:8px;}
-.sec-hd p{color:var(--text2);font-size:0.93rem;}
+/* ─── TABS ─── */
+.tab-nav{
+  display:flex;justify-content:center;
+  max-width:640px;margin:0 auto 3rem;
+  background:var(--s1);border:1px solid var(--border);border-radius:16px;
+  padding:6px;position:relative;z-index:1;
+}
+.tp{
+  flex:1;padding:10px 12px;
+  border:none;border-radius:11px;background:transparent;
+  color:var(--text3);font-size:0.875rem;font-weight:700;
+  cursor:pointer;font-family:'Outfit',sans-serif;
+  transition:all .25s;display:flex;align-items:center;justify-content:center;gap:6px;
+  letter-spacing:0.01em;
+}
+.tp:hover{color:var(--text2);}
+.tp.on{
+  background:linear-gradient(135deg,var(--accent),#009980);
+  color:#001a14;
+  box-shadow:0 4px 20px rgba(0,201,167,0.35);
+}
 
-/* CARD */
-.card{background:var(--surf);border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);}
-.card-h{padding:15px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.02);}
-.card-t{font-family:'Syne',sans-serif;font-weight:700;font-size:0.93rem;display:flex;align-items:center;gap:8px;}
+/* ─── SECTIONS ─── */
+.sec{display:none;position:relative;z-index:1;padding:0 1.5rem 5rem;}
+.sec.on{display:block;animation:fadeU .4s ease;}
+.sec-hd{text-align:center;margin-bottom:3rem;}
+.sec-hd h2{font-family:'Outfit',sans-serif;font-size:2rem;font-weight:800;letter-spacing:-0.02em;margin-bottom:8px;}
+.sec-hd p{color:var(--text2);font-size:0.95rem;}
 
-/* BUTTONS */
-.btn{padding:9px 18px;border-radius:10px;border:none;font-family:'Plus Jakarta Sans',sans-serif;font-size:0.84rem;font-weight:700;cursor:pointer;transition:all 0.2s;display:inline-flex;align-items:center;gap:6px;}
-.btn-p{background:linear-gradient(135deg,var(--accent),#5855d6);color:#fff;box-shadow:0 4px 14px rgba(108,99,255,0.3);}
-.btn-p:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(108,99,255,0.48);}
-.btn-s{background:var(--surf3);color:var(--text2);border:1px solid var(--border);}
-.btn-s:hover{color:var(--text);border-color:var(--border2);}
-.btn-d{background:rgba(244,63,94,0.1);color:#fb7185;border:1px solid rgba(244,63,94,0.2);}
-.btn-d:hover{background:rgba(244,63,94,0.2);}
-.btn-g{background:linear-gradient(135deg,var(--gold),#e58e0a);color:#000;font-weight:800;box-shadow:0 4px 14px rgba(245,158,11,0.28);}
-.btn-g:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(245,158,11,0.42);}
-.btn-t{background:rgba(6,214,160,0.1);color:var(--teal);border:1px solid rgba(6,214,160,0.22);}
-.btn-t:hover{background:rgba(6,214,160,0.2);}
-.btn-xs{padding:5px 10px;font-size:0.76rem;border-radius:8px;}
+/* ─── CARD ─── */
+.card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:20px;overflow:hidden;box-shadow:var(--shadow);
+  transition:border-color .3s;
+}
+.card:hover{border-color:rgba(0,201,167,0.15);}
+.ch{
+  padding:16px 22px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(255,255,255,0.015);
+}
+.ct{font-family:'Outfit',sans-serif;font-weight:700;font-size:0.93rem;display:flex;align-items:center;gap:8px;letter-spacing:0.01em;}
 
-/* CAMERA */
-.cam-layout{display:grid;grid-template-columns:1fr 340px;gap:18px;max-width:1020px;margin:0 auto;}
-@media(max-width:760px){.cam-layout{grid-template-columns:1fr;}}
-.vwrap{position:relative;background:#000814;aspect-ratio:4/3;}
-#video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block;}
-#hc{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);}
-.vidle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#060d1f,#0c1830);gap:14px;}
-.vidle.hidden{display:none;}
-.vidle-ring{width:82px;height:82px;border-radius:50%;border:2px solid rgba(108,99,255,0.35);display:flex;align-items:center;justify-content:center;font-size:2rem;animation:ring-pulse 3s ease-in-out infinite;background:rgba(108,99,255,0.06);}
-@keyframes ring-pulse{0%,100%{box-shadow:0 0 0 0 rgba(108,99,255,0.4);}60%{box-shadow:0 0 0 22px rgba(108,99,255,0);}}
-.vidle-t{color:var(--text2);font-size:0.9rem;font-weight:600;}
-.vidle-h{color:var(--text3);font-size:0.77rem;}
-.live-ind{display:flex;align-items:center;gap:6px;padding:4px 11px;border-radius:20px;font-size:0.71rem;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;}
-.li-on{background:rgba(6,214,160,0.1);color:var(--teal);border:1px solid rgba(6,214,160,0.28);}
-.li-off{background:rgba(71,85,105,0.15);color:var(--text3);border:1px solid var(--border);}
-.li-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite;}
+/* ─── BUTTONS ─── */
+.btn{
+  padding:9px 18px;border-radius:10px;border:none;
+  font-family:'Outfit',sans-serif;font-size:0.875rem;font-weight:700;
+  cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px;letter-spacing:0.01em;
+}
+.b-primary{background:linear-gradient(135deg,var(--accent),#009980);color:#001a14;box-shadow:0 4px 16px rgba(0,201,167,0.3);}
+.b-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,201,167,0.45);}
+.b-sec{background:var(--s2);color:var(--text2);border:1px solid var(--border);}
+.b-sec:hover{color:var(--text);border-color:var(--border2);}
+.b-danger{background:rgba(244,63,94,0.1);color:#fb7185;border:1px solid rgba(244,63,94,0.18);}
+.b-danger:hover{background:rgba(244,63,94,0.2);}
+.b-amber{background:linear-gradient(135deg,var(--amber),#d97706);color:#000;font-weight:800;box-shadow:0 4px 16px rgba(245,158,11,0.28);}
+.b-amber:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(245,158,11,0.42);}
+.b-teal{background:rgba(0,201,167,0.1);color:var(--accent);border:1px solid rgba(0,201,167,0.2);}
+.b-teal:hover{background:rgba(0,201,167,0.18);}
+.b-xs{padding:5px 10px;font-size:0.76rem;border-radius:8px;}
 
-.det-panel{padding:26px 22px;text-align:center;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(108,99,255,0.05),transparent);}
-.det-lbl{font-size:0.69rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--text3);margin-bottom:10px;}
-.det-ch{font-family:'Syne',sans-serif;font-size:5.5rem;font-weight:800;line-height:1;background:linear-gradient(135deg,var(--accent2),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;min-height:82px;display:flex;align-items:center;justify-content:center;transition:all 0.25s;}
-.det-conf{font-size:0.77rem;color:var(--teal);margin-top:8px;font-weight:600;}
-.conf-t{width:100%;height:3px;background:var(--surf3);border-radius:2px;margin-top:8px;overflow:hidden;}
-.conf-b{height:100%;background:linear-gradient(90deg,var(--accent),var(--teal));border-radius:2px;transition:width 0.4s;}
-.sent-a{padding:16px 22px;flex:1;border-bottom:1px solid var(--border);}
-.sent-lbl{font-size:0.69rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--text3);margin-bottom:10px;}
-.sent-txt{font-size:1.08rem;font-weight:500;min-height:62px;line-height:1.65;word-break:break-word;}
-.cursor{display:inline-block;width:2px;height:1em;background:var(--accent2);animation:blink 1s infinite;vertical-align:text-bottom;margin-left:2px;}
+/* ─── CAMERA SECTION ─── */
+.cam-grid{display:grid;grid-template-columns:1fr 360px;gap:20px;max-width:1060px;margin:0 auto;}
+@media(max-width:820px){.cam-grid{grid-template-columns:1fr;}}
+
+.vwrap{
+  position:relative;
+  background:#010a0f;
+  aspect-ratio:4/3;
+  overflow:hidden;
+}
+#video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1);}
+#overlay{
+  position:absolute;inset:0;width:100%;height:100%;
+  transform:scaleX(-1);pointer-events:none;
+}
+.vidle{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#030f18 0%,#071a26 100%);gap:16px;
+}
+.vidle.gone{display:none;}
+.idle-ring{
+  width:90px;height:90px;border-radius:50%;
+  border:2px solid rgba(0,201,167,0.3);
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.2rem;background:rgba(0,201,167,0.05);
+  animation:idleGlow 3.5s ease-in-out infinite;
+}
+@keyframes idleGlow{0%,100%{box-shadow:0 0 0 0 rgba(0,201,167,0.4);}50%{box-shadow:0 0 0 24px rgba(0,201,167,0);}}
+.idle-title{color:var(--text2);font-size:0.93rem;font-weight:600;}
+.idle-hint{color:var(--text3);font-size:0.78rem;}
+
+/* Live indicator */
+.live-badge{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:20px;
+  font-size:0.71rem;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;
+}
+.lb-on{background:rgba(0,201,167,0.1);color:var(--accent);border:1px solid rgba(0,201,167,0.25);}
+.lb-off{background:rgba(61,107,90,0.12);color:var(--text3);border:1px solid var(--border);}
+.lb-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.25;}}
+
+/* Detected sign display */
+.det-pane{
+  padding:30px 24px 20px;text-align:center;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(180deg,rgba(0,201,167,0.04),transparent);
+}
+.det-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--text3);margin-bottom:12px;font-weight:600;}
+.det-char{
+  font-family:'Outfit',sans-serif;
+  font-size:6rem;font-weight:900;line-height:1;letter-spacing:-0.04em;
+  background:linear-gradient(135deg,var(--accent2),var(--amber2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  min-height:88px;display:flex;align-items:center;justify-content:center;
+  transition:all .3s;
+}
+.det-name{font-size:0.8rem;color:var(--text2);margin-top:4px;font-weight:500;min-height:20px;}
+.det-conf-text{font-size:0.75rem;color:var(--accent);margin-top:6px;font-weight:700;}
+.conf-track{width:100%;height:4px;background:var(--s2);border-radius:2px;margin-top:10px;overflow:hidden;}
+.conf-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--amber));border-radius:2px;transition:width .5s;}
+
+/* Accuracy tips panel */
+.tips-panel{
+  padding:14px 22px;
+  background:rgba(0,201,167,0.04);border-bottom:1px solid var(--border);
+  font-size:0.78rem;color:var(--text2);line-height:1.6;
+}
+.tips-panel strong{color:var(--accent);}
+.tips-toggle{
+  display:flex;align-items:center;gap:6px;cursor:pointer;
+  font-size:0.75rem;color:var(--text3);font-weight:600;margin-bottom:4px;
+}
+.tips-content{display:none;}
+.tips-content.open{display:block;}
+
+/* Sentence */
+.sent-area{padding:18px 24px;border-bottom:1px solid var(--border);}
+.sent-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--text3);margin-bottom:10px;font-weight:600;}
+.sent-text{font-size:1.1rem;font-weight:500;min-height:68px;line-height:1.65;word-break:break-word;}
+.cursor-blink{display:inline-block;width:2px;height:1.1em;background:var(--accent);animation:blink 1s infinite;vertical-align:text-bottom;margin-left:2px;}
 @keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
-.pan-acts{padding:13px 22px;display:flex;gap:8px;flex-wrap:wrap;}
-.rng-row{display:flex;align-items:center;gap:10px;font-size:0.82rem;color:var(--text2);}
-input[type=range]{accent-color:var(--accent);}
+.panel-btns{padding:14px 22px;display:flex;gap:8px;flex-wrap:wrap;}
+.rng-row{padding:0 22px 16px;display:flex;align-items:center;gap:10px;font-size:0.82rem;color:var(--text2);}
+input[type=range]{accent-color:var(--accent);cursor:pointer;}
 
-/* TEXT TO SIGN */
-.tts-bar{max-width:840px;margin:0 auto 18px;background:var(--surf);border:1.5px solid var(--border);border-radius:18px;display:flex;align-items:center;overflow:hidden;box-shadow:var(--shadow);transition:border-color 0.25s;}
-.tts-bar:focus-within{border-color:rgba(108,99,255,0.45);}
-.tts-ic{padding:0 18px;font-size:1.15rem;color:var(--text3);flex-shrink:0;}
-.tts-in{flex:1;border:none;outline:none;background:transparent;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:1.02rem;padding:17px 0;}
+/* ─── TEXT TO SIGN ─── */
+.tts-bar{
+  max-width:880px;margin:0 auto 20px;
+  background:var(--s1);border:1.5px solid var(--border);border-radius:18px;
+  display:flex;align-items:center;overflow:hidden;box-shadow:var(--shadow);
+  transition:border-color .25s;
+}
+.tts-bar:focus-within{border-color:rgba(0,201,167,0.4);box-shadow:0 0 0 4px rgba(0,201,167,0.06);}
+.tts-ic{padding:0 18px;font-size:1.2rem;color:var(--text3);flex-shrink:0;}
+.tts-in{flex:1;border:none;outline:none;background:transparent;color:var(--text);font-family:'Outfit',sans-serif;font-size:1.05rem;padding:18px 0;font-weight:500;}
 .tts-in::placeholder{color:var(--text3);}
-.tts-clr{padding:0 20px;background:none;border:none;color:var(--text3);font-size:1rem;cursor:pointer;transition:color 0.2s;align-self:stretch;display:flex;align-items:center;}
+.tts-clr{padding:0 20px;background:none;border:none;color:var(--text3);font-size:1rem;cursor:pointer;transition:color .2s;align-self:stretch;display:flex;align-items:center;}
 .tts-clr:hover{color:var(--rose);}
-.tts-tb{max-width:840px;margin:0 auto 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
-.spd-r{display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--text2);}
-.tts-out{max-width:840px;margin:0 auto;background:var(--surf);border:1px solid var(--border);border-radius:20px;min-height:230px;overflow:hidden;box-shadow:var(--shadow);}
-.tts-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:65px 30px;color:var(--text3);}
-.tts-phi{width:70px;height:70px;background:rgba(108,99,255,0.07);border:1.5px dashed rgba(108,99,255,0.22);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.7rem;}
-.word-row{padding:20px 26px;border-bottom:1px solid var(--border);}
+.tts-tb{max-width:880px;margin:0 auto 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.spd-row{display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--text2);}
+
+.tts-out{
+  max-width:880px;margin:0 auto;
+  background:var(--s1);border:1px solid var(--border);border-radius:20px;
+  min-height:240px;overflow:hidden;box-shadow:var(--shadow);
+}
+.tts-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:70px 30px;color:var(--text3);}
+.tts-ph-ring{width:76px;height:76px;border-radius:50%;border:1.5px dashed rgba(0,201,167,0.2);display:flex;align-items:center;justify-content:center;font-size:2rem;background:rgba(0,201,167,0.04);}
+.word-row{padding:22px 28px;border-bottom:1px solid var(--border);}
 .word-row:last-child{border-bottom:none;}
-.word-tag{display:inline-flex;align-items:center;gap:9px;font-size:0.69rem;font-weight:800;text-transform:uppercase;letter-spacing:0.12em;color:var(--teal);margin-bottom:14px;}
-.word-tag::after{content:'';display:inline-block;width:50px;height:1px;background:rgba(6,214,160,0.2);}
+.word-tag{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:0.69rem;font-weight:800;text-transform:uppercase;letter-spacing:0.13em;
+  color:var(--amber);margin-bottom:16px;
+}
+.word-tag::after{content:'';display:inline-block;width:48px;height:1px;background:rgba(245,158,11,0.2);}
 .word-signs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}
 
 /* Sign photo card */
-.spc{display:flex;flex-direction:column;align-items:center;background:#fff;border-radius:12px;overflow:hidden;width:82px;cursor:pointer;flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,0.38);transition:transform 0.2s,box-shadow 0.2s;}
-.spc:hover{transform:translateY(-5px) scale(1.06);box-shadow:0 14px 32px rgba(0,0,0,0.5);}
-.spc.hl{outline:3px solid var(--accent);outline-offset:2px;transform:translateY(-8px) scale(1.1);box-shadow:0 18px 42px rgba(108,99,255,0.45);}
-.spc img,.spc .spc-fb{width:82px;height:82px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#e5e7eb;font-size:2.4rem;}
-.spc-lb{width:100%;text-align:center;background:var(--surf2);color:var(--text);font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;padding:5px 0 4px;line-height:1;}
-.spc.hl .spc-lb{background:var(--accent);color:#fff;}
+.spc{
+  display:flex;flex-direction:column;align-items:center;
+  background:#fff;border-radius:12px;overflow:hidden;
+  width:84px;cursor:pointer;flex-shrink:0;
+  box-shadow:0 6px 20px rgba(0,0,0,0.45);
+  transition:transform .22s,box-shadow .22s;
+  border:2px solid transparent;
+}
+.spc:hover{transform:translateY(-6px) scale(1.07);box-shadow:0 16px 36px rgba(0,0,0,0.55);}
+.spc.hl{
+  border-color:var(--accent);
+  transform:translateY(-10px) scale(1.12);
+  box-shadow:0 20px 48px rgba(0,201,167,0.4);
+}
+.spc img,.spc .sfb{width:84px;height:84px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#f0faf8;font-size:2.5rem;}
+.slb{width:100%;text-align:center;background:var(--s2);color:var(--text);font-family:'Outfit',sans-serif;font-weight:800;font-size:1.05rem;padding:5px 0 4px;line-height:1;}
+.spc.hl .slb{background:var(--accent);color:#001a14;}
 
-/* DICTIONARY */
-.dict-wrap{max-width:1080px;margin:0 auto;}
-.d-tabs{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap;}
-.dtab{padding:8px 22px;border-radius:10px;border:1.5px solid var(--border);background:var(--surf);color:var(--text3);font-size:0.875rem;font-weight:700;cursor:pointer;transition:all 0.2s;font-family:'Plus Jakarta Sans',sans-serif;}
-.dtab.active,.dtab:hover{border-color:var(--accent);color:var(--accent2);background:rgba(108,99,255,0.07);}
-.dict-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:13px;}
-.dict-card{background:var(--surf);border:1.5px solid var(--border);border-radius:17px;overflow:hidden;cursor:pointer;transition:all 0.25s;position:relative;}
-.dict-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(108,99,255,0.07),transparent);opacity:0;transition:opacity 0.25s;pointer-events:none;}
-.dict-card:hover{border-color:rgba(108,99,255,0.38);transform:translateY(-4px);box-shadow:0 14px 36px rgba(0,0,0,0.4);}
-.dict-card:hover::after{opacity:1;}
-.dict-img{width:100%;height:98px;object-fit:cover;background:var(--surf3);display:block;}
-.dict-fb{width:100%;height:98px;display:flex;align-items:center;justify-content:center;font-size:3rem;background:var(--surf3);}
-.dict-body{padding:9px 9px 11px;text-align:center;}
-.dict-ch{font-family:'Syne',sans-serif;font-size:1.75rem;font-weight:800;color:var(--accent2);line-height:1;margin-bottom:4px;}
-.dict-nm{font-size:0.67rem;color:var(--text2);font-weight:600;}
-.dict-dc{font-size:0.59rem;color:var(--text3);margin-top:2px;line-height:1.3;}
+/* ─── DICTIONARY ─── */
+.dict-wrap{max-width:1100px;margin:0 auto;}
+.dtabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
+.dtab{
+  padding:9px 24px;border-radius:11px;
+  border:1.5px solid var(--border);background:var(--s1);
+  color:var(--text3);font-size:0.875rem;font-weight:700;
+  cursor:pointer;transition:all .22s;font-family:'Outfit',sans-serif;letter-spacing:0.02em;
+}
+.dtab.on,.dtab:hover{border-color:rgba(0,201,167,0.4);color:var(--accent);background:rgba(0,201,167,0.07);}
+.dict-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;}
+.dc{
+  background:var(--s1);border:1.5px solid var(--border);
+  border-radius:18px;overflow:hidden;cursor:pointer;
+  transition:all .25s;position:relative;
+}
+.dc::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,201,167,0.07),transparent);opacity:0;transition:opacity .25s;pointer-events:none;}
+.dc:hover{border-color:rgba(0,201,167,0.35);transform:translateY(-4px);box-shadow:0 14px 36px rgba(0,0,0,0.45);}
+.dc:hover::after{opacity:1;}
+.dc-img{width:100%;height:100px;object-fit:cover;background:var(--s2);display:block;}
+.dc-fb{width:100%;height:100px;display:flex;align-items:center;justify-content:center;font-size:3.2rem;background:var(--s2);}
+.dc-body{padding:9px 9px 11px;text-align:center;}
+.dc-ch{font-family:'Outfit',sans-serif;font-size:1.8rem;font-weight:900;color:var(--accent);line-height:1;margin-bottom:4px;letter-spacing:-0.02em;}
+.dc-nm{font-size:0.67rem;color:var(--text2);font-weight:600;}
+.dc-ds{font-size:0.59rem;color:var(--text3);margin-top:2px;line-height:1.3;}
 
-/* ABOUT */
-.abt-wrap{max-width:780px;margin:0 auto;display:grid;gap:18px;}
-.abt-card{background:var(--surf);border:1px solid var(--border);border-radius:20px;padding:26px;box-shadow:var(--shadow);}
-.abt-card h3{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:800;margin-bottom:13px;display:flex;align-items:center;gap:10px;}
-.abt-card p{color:var(--text2);font-size:0.92rem;line-height:1.75;margin-bottom:10px;}
-.s-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px;}
-.sbox{background:var(--surf2);border-radius:12px;padding:16px;text-align:center;border:1px solid var(--border);}
-.sbox-n{font-family:'Syne',sans-serif;font-size:1.85rem;font-weight:800;background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
-.sbox-l{font-size:0.7rem;color:var(--text3);margin-top:4px;}
+/* ─── ABOUT ─── */
+.abt-wrap{max-width:820px;margin:0 auto;display:grid;gap:20px;}
+.abt-card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:20px;padding:28px;box-shadow:var(--shadow);
+  position:relative;overflow:hidden;
+}
+.abt-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--amber),var(--accent));}
+.abt-card h3{font-family:'Outfit',sans-serif;font-size:1.15rem;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:10px;letter-spacing:-0.01em;}
+.abt-card p{color:var(--text2);font-size:0.93rem;line-height:1.78;margin-bottom:10px;}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px;}
+.sbox{background:var(--s2);border-radius:14px;padding:18px;text-align:center;border:1px solid var(--border);}
+.sbox-n{font-family:'Outfit',sans-serif;font-size:2rem;font-weight:900;letter-spacing:-0.03em;background:linear-gradient(135deg,var(--amber),var(--amber2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sbox-l{font-size:0.7rem;color:var(--text3);margin-top:5px;font-weight:500;letter-spacing:0.05em;text-transform:uppercase;}
 
-/* MODALS */
-.modal-bg{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0.78);backdrop-filter:blur(12px);align-items:center;justify-content:center;}
+/* ─── MODALS ─── */
+.modal-bg{display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.82);backdrop-filter:blur(14px);align-items:center;justify-content:center;}
 .modal-bg.open{display:flex;}
-.modal{background:var(--surf);border:1px solid var(--border2);border-radius:24px;padding:30px;max-width:370px;width:90%;text-align:center;box-shadow:0 32px 80px rgba(0,0,0,0.7);animation:mpop 0.3s cubic-bezier(0.34,1.56,0.64,1);}
-@keyframes mpop{from{transform:scale(0.72);opacity:0;}to{transform:scale(1);opacity:1;}}
-.m-ch{font-family:'Syne',sans-serif;font-size:3.8rem;font-weight:800;background:linear-gradient(135deg,var(--accent2),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:5px;}
-.m-em{font-size:5rem;display:block;margin-bottom:14px;}
-.m-nm{font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;margin-bottom:8px;}
-.m-dc{color:var(--text2);font-size:0.88rem;line-height:1.65;margin-bottom:16px;}
-.m-st{background:var(--surf2);border-radius:12px;padding:14px;text-align:left;margin-bottom:18px;}
-.m-st h4{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent2);margin-bottom:8px;}
-.m-st ol{padding-left:16px;color:var(--text2);font-size:0.82rem;line-height:1.85;}
+.modal{
+  background:var(--s1);border:1px solid var(--border2);
+  border-radius:26px;padding:32px;max-width:390px;width:92%;
+  text-align:center;box-shadow:0 40px 100px rgba(0,0,0,0.8);
+  animation:mpop .3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes mpop{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+.m-ch{font-family:'Outfit',sans-serif;font-size:4rem;font-weight:900;letter-spacing:-0.04em;background:linear-gradient(135deg,var(--accent2),var(--amber2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;}
+.m-em{font-size:5rem;display:block;margin-bottom:16px;}
+.m-nm{font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:800;margin-bottom:8px;letter-spacing:-0.01em;}
+.m-dc{color:var(--text2);font-size:0.9rem;line-height:1.65;margin-bottom:18px;}
+.m-st{background:var(--s2);border-radius:14px;padding:16px;text-align:left;margin-bottom:20px;}
+.m-st h4{font-size:0.69rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--accent);margin-bottom:10px;font-weight:700;}
+.m-st ol{padding-left:16px;color:var(--text2);font-size:0.83rem;line-height:1.9;}
 
-/* LOGIN */
-.login-wrap{background:var(--surf);border:1px solid var(--border2);border-radius:28px;padding:42px 38px;max-width:420px;width:90%;text-align:center;box-shadow:0 32px 80px rgba(0,0,0,0.8);animation:mpop 0.3s cubic-bezier(0.34,1.56,0.64,1);position:relative;overflow:hidden;}
-.login-wrap::before{content:'';position:absolute;width:300px;height:300px;background:radial-gradient(circle,rgba(108,99,255,0.08),transparent);top:-120px;right:-80px;pointer-events:none;}
-.l-logo{width:60px;height:60px;margin:0 auto 18px;background:linear-gradient(135deg,var(--accent),var(--accent3));border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:1.9rem;box-shadow:0 8px 28px rgba(108,99,255,0.4);}
-.l-title{font-family:'Syne',sans-serif;font-size:1.55rem;font-weight:800;margin-bottom:5px;}
-.l-sub{color:var(--text2);font-size:0.84rem;margin-bottom:26px;}
-.l-err{background:rgba(244,63,94,0.09);border:1px solid rgba(244,63,94,0.24);border-radius:10px;padding:10px 14px;color:#fb7185;font-size:0.82rem;margin-bottom:14px;display:none;}
+/* ─── LOGIN MODAL ─── */
+.login-box{
+  background:var(--s1);border:1px solid var(--border2);
+  border-radius:28px;padding:44px 40px;max-width:430px;width:92%;
+  text-align:center;box-shadow:0 40px 100px rgba(0,0,0,0.85);
+  animation:mpop .3s cubic-bezier(.34,1.56,.64,1);
+  position:relative;overflow:hidden;
+}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--amber),var(--accent));}
+.l-logo{width:64px;height:64px;margin:0 auto 20px;background:linear-gradient(135deg,var(--accent),#009980);border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:2rem;box-shadow:0 8px 32px rgba(0,201,167,0.4);}
+.l-title{font-family:'Outfit',sans-serif;font-size:1.65rem;font-weight:900;margin-bottom:6px;letter-spacing:-0.02em;}
+.l-sub{color:var(--text2);font-size:0.86rem;margin-bottom:28px;}
+.l-err{background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.22);border-radius:10px;padding:10px 14px;color:#fb7185;font-size:0.83rem;margin-bottom:16px;display:none;}
 .l-err.show{display:block;}
-.fg{text-align:left;margin-bottom:14px;}
-.fl{font-size:0.76rem;font-weight:700;color:var(--text2);margin-bottom:5px;display:block;letter-spacing:0.05em;text-transform:uppercase;}
-.fi{width:100%;background:var(--surf2);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:0.93rem;padding:13px 16px;outline:none;transition:border-color 0.2s;}
-.fi:focus{border-color:rgba(108,99,255,0.45);}
-.btn-login{width:100%;padding:13px;background:linear-gradient(135deg,var(--accent),#5855d6);border:none;border-radius:12px;color:#fff;font-size:0.93rem;font-weight:800;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;box-shadow:0 6px 22px rgba(108,99,255,0.38);transition:all 0.25s;margin-top:4px;}
-.btn-login:hover{transform:translateY(-1px);box-shadow:0 10px 30px rgba(108,99,255,0.52);}
+.fg{text-align:left;margin-bottom:16px;}
+.fl{font-size:0.76rem;font-weight:700;color:var(--text2);margin-bottom:6px;display:block;letter-spacing:0.05em;text-transform:uppercase;}
+.fi{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:0.95rem;padding:13px 16px;outline:none;transition:border-color .22s;}
+.fi:focus{border-color:rgba(0,201,167,0.45);}
+.btn-login{width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),#009980);border:none;border-radius:13px;color:#001a14;font-size:0.97rem;font-weight:800;cursor:pointer;font-family:'Outfit',sans-serif;box-shadow:0 6px 24px rgba(0,201,167,0.35);transition:all .25s;margin-top:4px;}
+.btn-login:hover{transform:translateY(-1px);box-shadow:0 12px 36px rgba(0,201,167,0.5);}
 
-/* ADMIN */
-#sec-admin{position:relative;z-index:1;padding:0 1.5rem 5rem;display:none;}
-.adm-wrap{max-width:1080px;margin:0 auto;}
-.adm-head{background:linear-gradient(135deg,rgba(108,99,255,0.1),rgba(108,99,255,0.04));border:1px solid rgba(108,99,255,0.2);border-radius:20px;padding:22px 26px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;}
-.adm-wlc{display:flex;align-items:center;gap:14px;}
-.adm-av{width:46px;height:46px;background:linear-gradient(135deg,var(--accent),var(--accent3));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:800;color:#fff;font-family:'Syne',sans-serif;box-shadow:0 4px 16px rgba(108,99,255,0.38);}
-.adm-inf h3{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;}
-.adm-inf p{font-size:0.78rem;color:var(--text2);}
-.adm-sts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-.ast{background:var(--surf2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;}
-.ast-n{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--accent2);}
-.ast-l{font-size:0.68rem;color:var(--text3);margin-top:2px;}
+/* ─── ADMIN PANEL ─── */
+#sec-admin{display:none;position:relative;z-index:1;padding:0 1.5rem 5rem;}
+.adm-wrap{max-width:1100px;margin:0 auto;}
+.adm-header{
+  background:linear-gradient(135deg,rgba(0,201,167,0.08),rgba(0,201,167,0.03));
+  border:1px solid rgba(0,201,167,0.18);
+  border-radius:20px;padding:24px 28px;margin-bottom:24px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;
+  position:relative;overflow:hidden;
+}
+.adm-header::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--amber),var(--accent));}
+.adm-user{display:flex;align-items:center;gap:16px;}
+.adm-avatar{
+  width:50px;height:50px;
+  background:linear-gradient(135deg,var(--accent),var(--amber));
+  border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:900;color:#001a14;
+  box-shadow:0 4px 20px rgba(0,201,167,0.35);
+}
+.adm-info h3{font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:800;letter-spacing:-0.01em;}
+.adm-info p{font-size:0.79rem;color:var(--text2);}
+.adm-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.ast{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+.ast-n{font-family:'Outfit',sans-serif;font-size:1.6rem;font-weight:900;color:var(--accent);letter-spacing:-0.02em;}
+.ast-l{font-size:0.68rem;color:var(--text3);margin-top:2px;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;}
 
-.adm-grid{display:grid;grid-template-columns:260px 1fr;gap:18px;}
-@media(max-width:880px){.adm-grid{grid-template-columns:1fr;}}
-.adm-sb{display:flex;flex-direction:column;gap:10px;}
-.an-item{display:flex;align-items:center;gap:12px;padding:11px 15px;border-radius:12px;background:var(--surf);border:1px solid var(--border);cursor:pointer;transition:all 0.2s;font-size:0.86rem;font-weight:700;color:var(--text2);}
-.an-item:hover{background:var(--surf2);color:var(--text);}
-.an-item.active{background:rgba(108,99,255,0.1);border-color:rgba(108,99,255,0.28);color:var(--accent2);}
-.an-ic{font-size:1.05rem;width:26px;text-align:center;}
+.adm-grid{display:grid;grid-template-columns:260px 1fr;gap:20px;}
+@media(max-width:900px){.adm-grid{grid-template-columns:1fr;}}
+.adm-sb{display:flex;flex-direction:column;gap:8px;}
+.an-item{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;border-radius:13px;
+  background:var(--s1);border:1px solid var(--border);
+  cursor:pointer;transition:all .22s;font-size:0.875rem;font-weight:700;
+  color:var(--text2);letter-spacing:0.01em;
+}
+.an-item:hover{background:var(--s2);color:var(--text);}
+.an-item.on{background:rgba(0,201,167,0.09);border-color:rgba(0,201,167,0.25);color:var(--accent);}
+.an-ic{font-size:1.1rem;width:28px;text-align:center;}
 
 .apanel{display:none;}
-.apanel.active{display:block;animation:fu 0.3s ease;}
+.apanel.on{display:block;animation:fadeU .3s ease;}
 
 /* Dataset table */
-.ds-tb{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center;}
-.srchbox{display:flex;align-items:center;gap:8px;background:var(--surf2);border:1.5px solid var(--border);border-radius:10px;padding:8px 14px;flex:1;min-width:180px;transition:border-color 0.2s;}
-.srchbox:focus-within{border-color:rgba(108,99,255,0.38);}
-.srchbox input{border:none;outline:none;background:transparent;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:0.86rem;flex:1;}
-.srchbox input::placeholder{color:var(--text3);}
-.tbl-wrap{background:var(--surf);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:16px;}
-table.tbl{width:100%;border-collapse:collapse;font-size:0.86rem;}
-.tbl thead{background:var(--surf2);}
+.ds-toolbar{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center;}
+.srch{display:flex;align-items:center;gap:8px;background:var(--s2);border:1.5px solid var(--border);border-radius:11px;padding:8px 14px;flex:1;min-width:180px;transition:border-color .22s;}
+.srch:focus-within{border-color:rgba(0,201,167,0.38);}
+.srch input{border:none;outline:none;background:transparent;color:var(--text);font-family:'Outfit',sans-serif;font-size:0.875rem;flex:1;}
+.srch input::placeholder{color:var(--text3);}
+.tbl-wrap{background:var(--s1);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:16px;}
+.tbl{width:100%;border-collapse:collapse;font-size:0.875rem;}
+.tbl thead{background:var(--s2);}
 .tbl th{padding:11px 15px;text-align:left;font-size:0.7rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);border-bottom:1px solid var(--border);}
 .tbl td{padding:11px 15px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
 .tbl tr:last-child td{border-bottom:none;}
 .tbl tr:hover td{background:rgba(255,255,255,0.015);}
-.dsbg{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:0.69rem;font-weight:800;}
-.bg-act{background:rgba(6,214,160,0.1);color:var(--teal);border:1px solid rgba(6,214,160,0.2);}
-.bg-inact{background:rgba(71,85,105,0.18);color:var(--text3);border:1px solid var(--border);}
-.bg-let{background:rgba(108,99,255,0.1);color:var(--accent2);border:1px solid rgba(108,99,255,0.2);}
-.bg-num{background:rgba(245,158,11,0.1);color:var(--gold2);border:1px solid rgba(245,158,11,0.2);}
+.dbg{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:0.69rem;font-weight:800;}
+.bg-act{background:rgba(0,201,167,0.1);color:var(--accent);border:1px solid rgba(0,201,167,0.2);}
+.bg-inact{background:rgba(61,107,90,0.15);color:var(--text3);border:1px solid var(--border);}
+.bg-let{background:rgba(59,130,246,0.1);color:#93c5fd;border:1px solid rgba(59,130,246,0.2);}
+.bg-num{background:rgba(245,158,11,0.1);color:var(--amber2);border:1px solid rgba(245,158,11,0.2);}
 .bg-wrd{background:rgba(244,63,94,0.1);color:#fb7185;border:1px solid rgba(244,63,94,0.2);}
 
 /* Form */
-.form-card{background:var(--surf);border:1px solid var(--border);border-radius:18px;padding:26px;}
-.form-card h3{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;margin-bottom:18px;display:flex;align-items:center;gap:9px;}
+.fcard{background:var(--s1);border:1px solid var(--border);border-radius:18px;padding:26px;}
+.fcard h3{font-family:'Outfit',sans-serif;font-size:1.05rem;font-weight:800;margin-bottom:20px;display:flex;align-items:center;gap:9px;letter-spacing:-0.01em;}
 .fg2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
 @media(max-width:580px){.fg2{grid-template-columns:1fr;}}
 .fg-full{grid-column:1/-1;}
-.fl2{font-size:0.75rem;font-weight:700;color:var(--text2);margin-bottom:5px;display:block;letter-spacing:0.04em;text-transform:uppercase;}
-.fi2{width:100%;background:var(--surf2);border:1.5px solid var(--border);border-radius:11px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:0.92rem;padding:12px 15px;outline:none;transition:border-color 0.2s;}
-.fi2:focus{border-color:rgba(108,99,255,0.42);}
-select.fi2{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:38px;}
-textarea.fi2{resize:vertical;min-height:88px;}
+.fl2{font-size:0.75rem;font-weight:700;color:var(--text2);margin-bottom:5px;display:block;letter-spacing:0.05em;text-transform:uppercase;}
+.fi2{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:11px;color:var(--text);font-family:'Outfit',sans-serif;font-size:0.92rem;padding:12px 15px;outline:none;transition:border-color .22s;}
+.fi2:focus{border-color:rgba(0,201,167,0.42);}
+select.fi2{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237fb3a0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:38px;}
+textarea.fi2{resize:vertical;min-height:90px;}
 
 /* Import */
-.imp-zone{border:2px dashed rgba(108,99,255,0.22);border-radius:16px;padding:46px;text-align:center;background:rgba(108,99,255,0.03);transition:all 0.25s;cursor:pointer;}
-.imp-zone:hover,.imp-zone.drag{border-color:rgba(108,99,255,0.48);background:rgba(108,99,255,0.07);}
-.imp-ic{font-size:2.8rem;margin-bottom:12px;}
-.imp-t{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:5px;}
+.imp-zone{border:2px dashed rgba(0,201,167,0.2);border-radius:16px;padding:48px;text-align:center;background:rgba(0,201,167,0.03);transition:all .25s;cursor:pointer;}
+.imp-zone:hover,.imp-zone.drag{border-color:rgba(0,201,167,0.45);background:rgba(0,201,167,0.07);}
+.imp-ic{font-size:3rem;margin-bottom:12px;}
+.imp-t{font-family:'Outfit',sans-serif;font-size:1.05rem;font-weight:800;margin-bottom:6px;}
 .imp-h{color:var(--text3);font-size:0.82rem;line-height:1.7;}
-.imp-h code{background:var(--surf2);padding:2px 5px;border-radius:4px;font-size:0.76rem;color:var(--accent2);}
+.imp-h code{background:var(--s2);padding:2px 6px;border-radius:5px;font-size:0.77rem;color:var(--accent);}
 
 /* Settings */
-.set-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border);}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-bottom:1px solid var(--border);}
 .set-row:last-child{border-bottom:none;}
-.set-inf h4{font-size:0.88rem;font-weight:700;margin-bottom:3px;}
-.set-inf p{font-size:0.76rem;color:var(--text2);}
-.tog{position:relative;width:42px;height:23px;background:var(--surf3);border-radius:12px;cursor:pointer;transition:background 0.25s;border:1px solid var(--border);}
+.set-info h4{font-size:0.9rem;font-weight:700;margin-bottom:3px;}
+.set-info p{font-size:0.77rem;color:var(--text2);}
+.tog{position:relative;width:44px;height:24px;background:var(--s3);border-radius:12px;cursor:pointer;transition:background .25s;border:1px solid var(--border);}
 .tog.on{background:var(--accent);}
-.tog::after{content:'';position:absolute;width:17px;height:17px;background:#fff;border-radius:50%;top:2px;left:3px;transition:transform 0.25s;box-shadow:0 1px 4px rgba(0,0,0,0.3);}
-.tog.on::after{transform:translateX(19px);}
+.tog::after{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:2px;left:3px;transition:transform .25s;box-shadow:0 1px 4px rgba(0,0,0,0.3);}
+.tog.on::after{transform:translateX(20px);}
 
-/* TOAST */
-.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--surf2);border:1px solid var(--border2);padding:11px 22px;border-radius:12px;font-size:0.86rem;box-shadow:0 8px 30px rgba(0,0,0,0.5);z-index:999;opacity:0;pointer-events:none;transition:all 0.3s;white-space:nowrap;}
+/* ─── ACCURACY PANEL ─── */
+.acc-panel{
+  background:linear-gradient(135deg,rgba(245,158,11,0.07),rgba(245,158,11,0.02));
+  border:1px solid rgba(245,158,11,0.2);border-radius:14px;
+  padding:16px 20px;margin-top:16px;
+}
+.acc-panel h4{font-size:0.82rem;font-weight:800;color:var(--amber2);margin-bottom:10px;display:flex;align-items:center;gap:7px;letter-spacing:0.03em;}
+.acc-tip{display:flex;align-items:flex-start;gap:8px;font-size:0.78rem;color:var(--text2);margin-bottom:7px;line-height:1.55;}
+.acc-tip:last-child{margin-bottom:0;}
+.acc-tip-dot{width:6px;height:6px;border-radius:50%;background:var(--amber);flex-shrink:0;margin-top:4px;}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--s2);border:1px solid var(--border2);padding:12px 24px;border-radius:13px;font-size:0.875rem;font-weight:500;box-shadow:0 8px 32px rgba(0,0,0,0.6);z-index:999;opacity:0;pointer-events:none;transition:all .3s;white-space:nowrap;}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 
 ::-webkit-scrollbar{width:5px;}
-::-webkit-scrollbar-thumb{background:var(--surf3);border-radius:3px;}
-@keyframes spop{0%{transform:scale(0.6);opacity:0;}60%{transform:scale(1.15);}100%{transform:scale(1);opacity:1;}}
-.spop{animation:spop 0.28s cubic-bezier(0.34,1.56,0.64,1);}
+::-webkit-scrollbar-thumb{background:var(--s3);border-radius:3px;}
+@keyframes signPop{0%{transform:scale(.55);opacity:0;}60%{transform:scale(1.18);}100%{transform:scale(1);opacity:1;}}
+.signpop{animation:signPop .28s cubic-bezier(.34,1.56,.64,1);}
 </style>
 </head>
 <body>
 
-<div class="bg-mesh"></div>
-<div class="bg-grid"></div>
+<div class="bg-canvas"></div>
+<div class="bg-lines"></div>
+<div class="noise"></div>
 
-<!-- NAV -->
+<!-- ════ NAV ════ -->
 <nav>
-  <a class="logo" href="#" onclick="goHome()">
-    <div class="lmark">🤟</div>
-    <span class="ltxt">ISL</span>
-  </a>
-  <ul class="nav-links">
-    <li><a onclick="showTab('camera')" id="nav-camera" class="active">📷 Sign→Text</a></li>
+  <div class="logo" onclick="goHome()">
+    <div class="logo-mark">🤟</div>
+    <div>
+      <div class="logo-text">ISL</div>
+      <div class="logo-sub">Sign Language</div>
+    </div>
+  </div>
+  <ul class="nav-pills">
+    <li><a onclick="showTab('camera')" id="nav-camera" class="on">📷 Sign→Text</a></li>
     <li><a onclick="showTab('tts')" id="nav-tts">✍️ Text→Sign</a></li>
     <li><a onclick="showTab('reference')" id="nav-reference">📖 Dictionary</a></li>
     <li><a onclick="showTab('about')" id="nav-about">ℹ️ About</a></li>
   </ul>
-  <div class="nav-r">
-    <div class="badge-india">🇮🇳 Indian Sign Language</div>
-    <button class="btn-admin" onclick="openLogin()">⚙️ Admin Panel</button>
+  <div class="nav-right">
+    <div class="india-chip">🇮🇳 Indian Sign Language</div>
+    <button class="admin-btn" onclick="openLogin()">⚙️ Admin Panel</button>
   </div>
 </nav>
 
-<!-- HERO -->
+<!-- ════ HERO ════ -->
 <div class="hero" id="heroArea">
-  <div id="heroFloats"></div>
-  <div class="hero-eye"><span class="dot"></span>AI-Powered ISL Platform</div>
-  <h1>Bridge the Communication<br><span class="grad">Gap with Sign Language</span></h1>
-  <p class="hero-p">Real-time Indian Sign Language translation, text-to-sign conversion, and a comprehensive fingerspelling dictionary — all in one place.</p>
-  <div class="hero-btns">
-    <button class="btn-hp" onclick="showTab('camera')">📷 Start Translating</button>
-    <button class="btn-hg" onclick="showTab('reference')">📖 Browse Dictionary</button>
+  <div class="float-wrap" id="heroFloats"></div>
+  <div class="hero-tag"><span class="hero-tag-dot"></span>Real-time AI Translation</div>
+  <h1>
+    <span class="h1-white">Communicate Beyond</span>
+    <span class="h1-grad">Language Barriers</span>
+  </h1>
+  <p class="hero-desc">Indian Sign Language recognition, text-to-sign conversion, and a complete fingerspelling dictionary — powered by real-time AI.</p>
+  <div class="hero-cta">
+    <button class="cta-main" onclick="showTab('camera')">📷 Start Translating</button>
+    <button class="cta-sec" onclick="showTab('reference')">📖 Browse A–Z Signs</button>
   </div>
-  <div class="hero-stats">
-    <div class="hs"><div class="hs-n">7M+</div><div class="hs-l">ISL Users in India</div></div>
-    <div class="hs"><div class="hs-n">36</div><div class="hs-l">Signs in Dataset</div></div>
-    <div class="hs"><div class="hs-n">Live</div><div class="hs-l">AI Detection</div></div>
-    <div class="hs"><div class="hs-n">Free</div><div class="hs-l">Open Platform</div></div>
+  <div class="hero-metrics">
+    <div class="metric"><div class="metric-n">7M+</div><div class="metric-l">ISL Users in India</div></div>
+    <div class="metric"><div class="metric-n">36</div><div class="metric-l">Signs Available</div></div>
+    <div class="metric"><div class="metric-n">AI</div><div class="metric-l">Real Detection</div></div>
+    <div class="metric"><div class="metric-n">Free</div><div class="metric-l">Open Platform</div></div>
   </div>
 </div>
 
-<!-- TAB NAV (hidden on hero) -->
+<!-- TAB NAV -->
 <div class="tab-nav" id="tabNav" style="display:none;">
-  <button class="t-pill active" id="tab-camera" onclick="showTab('camera')">📷 Sign→Text</button>
-  <button class="t-pill" id="tab-tts" onclick="showTab('tts')">✍️ Text→Sign</button>
-  <button class="t-pill" id="tab-reference" onclick="showTab('reference')">📖 Dictionary</button>
-  <button class="t-pill" id="tab-about" onclick="showTab('about')">ℹ️ About</button>
+  <button class="tp on" id="tab-camera" onclick="showTab('camera')">📷 Sign→Text</button>
+  <button class="tp" id="tab-tts" onclick="showTab('tts')">✍️ Text→Sign</button>
+  <button class="tp" id="tab-reference" onclick="showTab('reference')">📖 Dictionary</button>
+  <button class="tp" id="tab-about" onclick="showTab('about')">ℹ️ About</button>
 </div>
 
-<!-- CAMERA -->
-<section class="section active" id="sec-camera">
-  <div class="sec-hd"><h2>📷 Sign Language → Text</h2><p>Show your hand signs to the camera — AI detects them in real time</p></div>
-  <div class="cam-layout">
+<!-- ════ CAMERA ════ -->
+<section class="sec on" id="sec-camera">
+  <div class="sec-hd">
+    <h2>📷 Sign Language → Text</h2>
+    <p>Show your ISL hand signs to the camera — AI detects them using real hand landmark analysis</p>
+  </div>
+  <div class="cam-grid">
+    <!-- Video feed -->
     <div class="card">
-      <div class="card-h">
-        <div class="card-t">🎥 Live Camera Feed</div>
-        <span class="live-ind li-off" id="liveInd"><span class="li-dot"></span><span id="liveL">Offline</span></span>
+      <div class="ch">
+        <div class="ct">🎥 Live Camera Feed</div>
+        <span class="live-badge lb-off" id="liveBadge"><span class="lb-dot"></span><span id="liveLabel">Offline</span></span>
       </div>
       <div class="vwrap">
         <video id="video" autoplay muted playsinline></video>
-        <canvas id="hc"></canvas>
+        <canvas id="overlay"></canvas>
         <div class="vidle" id="vidle">
-          <div class="vidle-ring">📷</div>
-          <div class="vidle-t">Camera is off</div>
-          <div class="vidle-h">Click Start Camera to begin</div>
+          <div class="idle-ring">📷</div>
+          <div class="idle-title">Camera is off</div>
+          <div class="idle-hint">Click Start Camera to begin</div>
         </div>
       </div>
       <div style="padding:15px 22px;display:flex;gap:9px;flex-wrap:wrap;">
-        <button class="btn btn-p" id="btnStart" onclick="startCam()">▶ Start Camera</button>
-        <button class="btn btn-d" id="btnStop" onclick="stopCam()" style="display:none;">⏹ Stop</button>
-        <button class="btn btn-s" id="btnPause" onclick="togDetect()" style="display:none;">⏸ Pause</button>
-        <button class="btn btn-g" id="btnSnap" onclick="snapSign()" style="display:none;">📌 Capture Sign</button>
+        <button class="btn b-primary" id="btnStart" onclick="startCam()">▶ Start Camera</button>
+        <button class="btn b-danger" id="btnStop" onclick="stopCam()" style="display:none">⏹ Stop</button>
+        <button class="btn b-sec" id="btnPause" onclick="togDetect()" style="display:none">⏸ Pause</button>
+        <button class="btn b-amber" id="btnSnap" onclick="snapSign()" style="display:none">📌 Capture Sign</button>
       </div>
-      <div style="padding:0 22px 16px;">
-        <div class="rng-row">
-          <span>Sensitivity</span>
-          <input type="range" min="1" max="10" value="6" id="sensitivity" style="flex:1;">
-          <span id="sensV" style="min-width:16px;text-align:right;">6</span>
-        </div>
+      <div class="rng-row">
+        <span>Hold duration</span>
+        <input type="range" min="1" max="10" value="3" id="holdSens" style="flex:1">
+        <span id="holdVal">3</span>
+        <span style="color:var(--text3);font-size:0.76rem;">frames</span>
+      </div>
+      <!-- Accuracy tips -->
+      <div class="acc-panel" style="margin:0 16px 16px;">
+        <h4>💡 Tips for Better Accuracy</h4>
+        <div class="acc-tip"><div class="acc-tip-dot"></div><span>Ensure bright, even lighting on your hand — avoid backlighting or deep shadows</span></div>
+        <div class="acc-tip"><div class="acc-tip-dot"></div><span>Hold your hand <strong style="color:var(--text)">30–60 cm</strong> from camera, fully in frame</span></div>
+        <div class="acc-tip"><div class="acc-tip-dot"></div><span>Use a plain, contrasting background (light hand → dark bg, or vice versa)</span></div>
+        <div class="acc-tip"><div class="acc-tip-dot"></div><span>Hold each sign <strong style="color:var(--text)">steady for 2–3 seconds</strong> before capturing</span></div>
+        <div class="acc-tip"><div class="acc-tip-dot"></div><span>Press <strong style="color:var(--amber)">📌 Capture Sign</strong> manually for highest accuracy</span></div>
       </div>
     </div>
+
+    <!-- Detection results -->
     <div class="card" style="display:flex;flex-direction:column;">
-      <div class="card-h">
-        <div class="card-t">🔤 Detection Results</div>
-        <button class="btn btn-s btn-xs" onclick="clearSent()">Clear</button>
+      <div class="ch">
+        <div class="ct">🔤 Detected Sign</div>
+        <button class="btn b-sec b-xs" onclick="clearSent()">Clear</button>
       </div>
-      <div class="det-panel">
-        <div class="det-lbl">Current Sign</div>
-        <div class="det-ch" id="detCh">—</div>
-        <div class="det-conf" id="detConf"></div>
-        <div class="conf-t"><div class="conf-b" id="confB" style="width:0"></div></div>
+      <div class="det-pane">
+        <div class="det-label">Current Sign</div>
+        <div class="det-char" id="detChar">—</div>
+        <div class="det-name" id="detName"></div>
+        <div class="det-conf-text" id="detConf"></div>
+        <div class="conf-track"><div class="conf-fill" id="confFill" style="width:0"></div></div>
       </div>
-      <div class="sent-a" style="flex:1;">
-        <div class="sent-lbl">Sentence Builder</div>
-        <div class="sent-txt" id="sentTxt"><span class="cursor"></span></div>
+      <div class="sent-area" style="flex:1">
+        <div class="sent-label">Sentence Builder</div>
+        <div class="sent-text" id="sentText"><span class="cursor-blink"></span></div>
       </div>
-      <div class="pan-acts">
-        <button class="btn btn-p" onclick="speakSent()">🔊 Speak</button>
-        <button class="btn btn-s" onclick="addSpc()">␣ Space</button>
-        <button class="btn btn-s" onclick="delCh()">⌫ Del</button>
-        <button class="btn btn-s" onclick="cpySent()">📋 Copy</button>
+      <div class="panel-btns">
+        <button class="btn b-primary" onclick="speakSent()">🔊 Speak</button>
+        <button class="btn b-sec" onclick="addSpace()">␣ Space</button>
+        <button class="btn b-sec" onclick="delChar()">⌫ Del</button>
+        <button class="btn b-sec" onclick="copySent()">📋 Copy</button>
       </div>
-      <div style="padding:0 22px 15px;">
-        <p style="font-size:0.73rem;color:var(--text3);line-height:1.65;">💡 Show an ISL sign, then press <strong style="color:var(--accent2)">Capture Sign</strong> or hold for auto-detection.</p>
+      <div style="padding:0 22px 16px">
+        <p style="font-size:0.74rem;color:var(--text3);line-height:1.6">
+          💡 Show sign → <strong style="color:var(--accent)">hold steady</strong> for auto-capture, or press <strong style="color:var(--amber2)">📌 Capture Sign</strong> manually.
+        </p>
       </div>
     </div>
   </div>
-  <div style="max-width:1020px;margin:16px auto 0;">
-    <div style="background:rgba(6,214,160,0.05);border:1px solid rgba(6,214,160,0.16);border-radius:14px;padding:13px 20px;display:flex;gap:12px;align-items:flex-start;">
-      <span style="font-size:1.1rem;margin-top:1px;">ℹ️</span>
-      <div style="font-size:0.81rem;color:var(--text2);line-height:1.65;"><strong style="color:var(--teal)">Demo Mode —</strong> Camera runs simulated hand skeleton. For production, integrate <strong>MediaPipe Hands</strong> + a TensorFlow.js ISL classifier. Admins can add custom sign data via the <strong>Admin Panel</strong>.</div>
+  <!-- Info bar -->
+  <div style="max-width:1060px;margin:18px auto 0">
+    <div style="background:rgba(0,201,167,0.05);border:1px solid rgba(0,201,167,0.15);border-radius:14px;padding:14px 20px;display:flex;gap:12px;align-items:flex-start">
+      <span style="font-size:1.1rem;margin-top:2px">🔬</span>
+      <div style="font-size:0.81rem;color:var(--text2);line-height:1.65">
+        <strong style="color:var(--accent)">Real Detection Engine —</strong> Uses <strong>MediaPipe Hands</strong> to extract 21 3D hand landmarks and measures finger angles/distances for ISL classification. Accuracy depends on lighting, background contrast, and hand position. Use <strong>📌 Capture Sign</strong> for best results.
+      </div>
     </div>
   </div>
 </section>
 
-<!-- TEXT TO SIGN -->
-<section class="section" id="sec-tts">
-  <div class="sec-hd"><h2>✍️ Text → Sign Language</h2><p>Type any word or sentence to see real ISL hand signs — one word per line</p></div>
+<!-- ════ TEXT TO SIGN ════ -->
+<section class="sec" id="sec-tts">
+  <div class="sec-hd">
+    <h2>✍️ Text → Sign Language</h2>
+    <p>Type any word or sentence — see real ISL hand signs, one word per line</p>
+  </div>
   <div class="tts-bar">
     <div class="tts-ic">✍️</div>
-    <input type="text" class="tts-in" id="ttsIn" placeholder="Type letters or words… e.g. HELLO INDIA" maxlength="120" oninput="doTTS()">
+    <input type="text" class="tts-in" id="ttsInput" placeholder="Type letters or words… e.g. HELLO INDIA" maxlength="120" oninput="doTTS()">
     <button class="tts-clr" onclick="clearTTS()">✕</button>
   </div>
   <div class="tts-tb">
-    <button class="btn btn-p" onclick="animTTS()">▶ Animate Signs</button>
-    <div class="spd-r"><span>Speed</span><input type="range" min="200" max="2000" value="700" id="animSpd" style="width:90px;"></div>
-    <span id="ttsCount" style="font-size:0.82rem;color:var(--text3);margin-left:auto;">0 signs</span>
+    <button class="btn b-primary" onclick="animTTS()">▶ Animate Signs</button>
+    <div class="spd-row">
+      <span>Speed</span>
+      <input type="range" min="200" max="2000" value="700" id="animSpd" style="width:90px">
+    </div>
+    <span id="ttsCount" style="font-size:0.82rem;color:var(--text3);margin-left:auto">0 signs</span>
   </div>
   <div class="tts-out">
     <div id="ttsGrid">
-      <div class="tts-ph"><div class="tts-phi">🤟</div><div>Type above to see ISL signs</div></div>
+      <div class="tts-ph">
+        <div class="tts-ph-ring">🤟</div>
+        <div>Type above to see ISL signs appear here</div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- DICTIONARY -->
-<section class="section" id="sec-reference">
+<!-- ════ DICTIONARY ════ -->
+<section class="sec" id="sec-reference">
   <div class="dict-wrap">
-    <div class="sec-hd"><h2>📖 ISL Dictionary</h2><p>Complete A–Z and 0–9 — click any card for full details</p></div>
-    <div class="d-tabs">
-      <button class="dtab active" onclick="switchDict('a')">🔤 A–Z Alphabet</button>
+    <div class="sec-hd">
+      <h2>📖 ISL Dictionary</h2>
+      <p>Complete A–Z alphabet and 0–9 numbers · Click any card for step-by-step instructions</p>
+    </div>
+    <div class="dtabs">
+      <button class="dtab on" onclick="switchDict('a')">🔤 A–Z Alphabet</button>
       <button class="dtab" onclick="switchDict('n')">🔢 0–9 Numbers</button>
     </div>
     <div id="dictA" class="dict-grid"></div>
-    <div id="dictN" class="dict-grid" style="display:none;"></div>
+    <div id="dictN" class="dict-grid" style="display:none"></div>
   </div>
 </section>
 
-<!-- ABOUT -->
-<section class="section" id="sec-about">
+<!-- ════ ABOUT ════ -->
+<section class="sec" id="sec-about">
   <div class="abt-wrap">
     <div class="abt-card">
       <h3>🇮🇳 What is Indian Sign Language?</h3>
-      <p>Indian Sign Language (ISL) is the primary language used by the Deaf community in India. It is a complete, natural language with its own grammar, syntax and vocabulary — entirely distinct from spoken languages and other sign systems worldwide.</p>
-      <p>ISL has been officially recognized and standardized by the Indian government, and is used by an estimated 5–7 million Deaf and hard-of-hearing individuals across the country.</p>
-      <div class="s-row">
+      <p>Indian Sign Language (ISL) is the primary language used by the Deaf community in India — a complete, natural language with its own grammar, syntax and vocabulary, entirely distinct from spoken languages and other sign systems worldwide.</p>
+      <p>Officially recognized and standardized by the Government of India, ISL is used by an estimated 5–7 million Deaf and hard-of-hearing individuals across the country.</p>
+      <div class="stats-row">
         <div class="sbox"><div class="sbox-n">7M+</div><div class="sbox-l">ISL Users</div></div>
-        <div class="sbox"><div class="sbox-n">36</div><div class="sbox-l">Dictionary Signs</div></div>
+        <div class="sbox"><div class="sbox-n">36+</div><div class="sbox-l">Signs in Dataset</div></div>
         <div class="sbox"><div class="sbox-n">2001</div><div class="sbox-l">Standardized</div></div>
       </div>
     </div>
     <div class="abt-card">
-      <h3>🛠 How ISL Works</h3>
-      <p><strong style="color:var(--accent2)">Sign → Text:</strong> Webcam feeds live video to a hand detection model. MediaPipe Hands extracts 21 3D landmarks per hand, passed to a TensorFlow.js ISL classifier for real-time character prediction.</p>
-      <p><strong style="color:var(--teal)">Text → Sign:</strong> Each character is looked up in the live dataset and displayed as a real hand-sign photograph, word by word, with animated playback.</p>
-      <p><strong style="color:var(--gold2)">Admin Panel:</strong> Admins can add, edit, import and export the full sign dataset, upload custom images, and tune system settings.</p>
+      <h3>🔬 Detection Technology</h3>
+      <p><strong style="color:var(--accent)">Real AI Detection:</strong> The camera section uses <strong>MediaPipe Hands</strong> to detect and track 21 3D hand landmarks in real-time. Finger angles, tip distances, and curl ratios are computed and matched against ISL handshape rules for classification.</p>
+      <p><strong style="color:var(--amber2)">Improving Accuracy:</strong> For best results — good lighting, plain background, steady hand position, and holding each sign for 2–3 seconds. The <strong>📌 Capture Sign</strong> button samples the current frame for highest confidence.</p>
+      <p><strong style="color:var(--blue)">Admin Dataset:</strong> Admins can add, edit, and import custom sign entries. New entries appear live in the dictionary and text-to-sign converter.</p>
     </div>
     <div class="abt-card">
       <h3>📚 References</h3>
-      <p>Signs follow <strong>ISLRTC</strong> standards — Indian Sign Language Research and Training Centre, Ministry of Social Justice, Government of India. Hand imagery from Wikimedia Commons public domain archives.</p>
-      <p style="color:var(--text3);font-size:0.84rem;">Camera data stays on your device. No video is uploaded or stored.</p>
+      <p>Signs based on <strong>ISLRTC</strong> standards — Indian Sign Language Research and Training Centre, Ministry of Social Justice, Government of India. Hand imagery from Wikimedia Commons public domain archives.</p>
+      <p style="color:var(--text3);font-size:0.84rem">Camera feed stays on your device. No video is uploaded or stored anywhere.</p>
     </div>
   </div>
 </section>
 
-<!-- ADMIN PANEL -->
+<!-- ════ ADMIN ════ -->
 <section id="sec-admin">
   <div class="adm-wrap">
-    <div class="adm-head">
-      <div class="adm-wlc">
-        <div class="adm-av">O</div>
-        <div class="adm-inf">
+    <div class="adm-header">
+      <div class="adm-user">
+        <div class="adm-avatar">O</div>
+        <div class="adm-info">
           <h3>Welcome back, Om 👋</h3>
-          <p>ISL Admin · Full dataset access</p>
+          <p>ISL Admin · Full dataset management access</p>
         </div>
       </div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-        <div class="adm-sts">
-          <div class="ast"><div class="ast-n" id="stTotal">36</div><div class="ast-l">Total Signs</div></div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div class="adm-stats">
+          <div class="ast"><div class="ast-n" id="stTotal">36</div><div class="ast-l">Total</div></div>
           <div class="ast"><div class="ast-n" id="stActive">36</div><div class="ast-l">Active</div></div>
           <div class="ast"><div class="ast-n" id="stCustom">0</div><div class="ast-l">Custom</div></div>
         </div>
-        <button class="btn btn-d" onclick="logoutAdmin()">← Logout</button>
+        <button class="btn b-danger" onclick="logoutAdmin()">← Logout</button>
       </div>
     </div>
     <div class="adm-grid">
       <div class="adm-sb">
-        <div class="an-item active" onclick="switchAdmin('dataset')" id="anav-dataset"><span class="an-ic">🗄️</span>Dataset Manager</div>
+        <div class="an-item on" onclick="switchAdmin('dataset')" id="anav-dataset"><span class="an-ic">🗄️</span>Dataset Manager</div>
         <div class="an-item" onclick="switchAdmin('add')" id="anav-add"><span class="an-ic">➕</span>Add New Sign</div>
         <div class="an-item" onclick="switchAdmin('import')" id="anav-import"><span class="an-ic">📤</span>Import CSV</div>
         <div class="an-item" onclick="switchAdmin('settings')" id="anav-settings"><span class="an-ic">⚙️</span>Settings</div>
       </div>
       <div>
-        <!-- Dataset Manager -->
-        <div class="apanel active" id="ap-dataset">
-          <div class="ds-tb">
-            <div class="srchbox"><span>🔍</span><input type="text" id="dsSearch" placeholder="Search signs…" oninput="filterDS()"></div>
-            <select class="fi2" id="dsFilter" onchange="filterDS()" style="width:auto;padding:8px 36px 8px 12px;font-size:0.82rem;">
+        <!-- Dataset -->
+        <div class="apanel on" id="ap-dataset">
+          <div class="ds-toolbar">
+            <div class="srch"><span>🔍</span><input type="text" id="dsQ" placeholder="Search signs…" oninput="filterDS()"></div>
+            <select class="fi2 btn" id="dsF" onchange="filterDS()" style="width:auto;padding:8px 36px 8px 12px;font-size:0.82rem">
               <option value="">All Types</option>
               <option value="letter">Letters</option>
               <option value="number">Numbers</option>
               <option value="word">Words</option>
             </select>
-            <button class="btn btn-p" onclick="switchAdmin('add')">➕ Add</button>
-            <button class="btn btn-t" onclick="exportCSV()">⬇ Export</button>
+            <button class="btn b-primary" onclick="switchAdmin('add')">➕ Add</button>
+            <button class="btn b-teal" onclick="exportCSV()">⬇ Export</button>
           </div>
           <div class="tbl-wrap">
             <table class="tbl">
@@ -516,63 +883,84 @@ textarea.fi2{resize:vertical;min-height:88px;}
               <tbody id="dsTbody"></tbody>
             </table>
           </div>
-          <div style="font-size:0.77rem;color:var(--text3);" id="dsFooter"></div>
+          <div style="font-size:0.77rem;color:var(--text3)" id="dsFooter"></div>
         </div>
+
         <!-- Add Sign -->
         <div class="apanel" id="ap-add">
-          <div class="form-card">
+          <div class="fcard">
             <h3>➕ <span id="formLbl">Add New Sign</span></h3>
             <div class="fg2">
-              <div><label class="fl2">Character</label><input type="text" class="fi2" id="fC" placeholder="e.g. A or HELLO" maxlength="20"></div>
-              <div><label class="fl2">Type</label><select class="fi2" id="fT"><option value="letter">Letter (A–Z)</option><option value="number">Number (0–9)</option><option value="word">Word / Phrase</option></select></div>
-              <div><label class="fl2">Sign Name</label><input type="text" class="fi2" id="fN" placeholder="e.g. Letter A"></div>
-              <div><label class="fl2">Emoji</label><input type="text" class="fi2" id="fE" placeholder="e.g. 🤙"></div>
-              <div class="fg-full"><label class="fl2">Description</label><input type="text" class="fi2" id="fD" placeholder="Brief hand configuration description"></div>
-              <div class="fg-full"><label class="fl2">How to Sign (one step per line)</label><textarea class="fi2" id="fS" placeholder="Form a fist&#10;Place thumb alongside&#10;Hold palm facing out&#10;Keep steady" rows="4"></textarea></div>
-              <div class="fg-full"><label class="fl2">Image URL (optional)</label><input type="text" class="fi2" id="fI" placeholder="https://example.com/sign-a.jpg"></div>
-              <div><label class="fl2">Status</label><select class="fi2" id="fSt"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
-              <div style="display:flex;align-items:flex-end;gap:9px;"><button class="btn btn-p" style="flex:1;" onclick="saveSign()">💾 Save Sign</button><button class="btn btn-s" onclick="resetForm()">✕ Reset</button></div>
+              <div class="fg"><label class="fl2">Character / Sign *</label><input type="text" class="fi2" id="fC" placeholder="e.g. A or HELLO" maxlength="20"></div>
+              <div class="fg"><label class="fl2">Type *</label>
+                <select class="fi2" id="fT">
+                  <option value="letter">Letter (A–Z)</option>
+                  <option value="number">Number (0–9)</option>
+                  <option value="word">Word / Phrase</option>
+                </select>
+              </div>
+              <div class="fg"><label class="fl2">Sign Name *</label><input type="text" class="fi2" id="fN" placeholder="e.g. Letter A"></div>
+              <div class="fg"><label class="fl2">Emoji Icon</label><input type="text" class="fi2" id="fE" placeholder="e.g. 🤙"></div>
+              <div class="fg-full"><label class="fl2">Description *</label><input type="text" class="fi2" id="fD" placeholder="Brief hand configuration description"></div>
+              <div class="fg-full"><label class="fl2">How to Sign (one step per line)</label>
+                <textarea class="fi2" id="fS" placeholder="Form a fist with your right hand&#10;Place thumb alongside the index finger&#10;Keep fingers curled inward&#10;Hold palm facing outward" rows="5"></textarea>
+              </div>
+              <div class="fg-full"><label class="fl2">Image URL (optional — shown in dictionary)</label><input type="text" class="fi2" id="fI" placeholder="https://example.com/sign-a.jpg"></div>
+              <div class="fg"><label class="fl2">Status</label>
+                <select class="fi2" id="fSt"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+              </div>
+              <div class="fg" style="display:flex;align-items:flex-end;gap:9px">
+                <button class="btn b-primary" style="flex:1" onclick="saveSign()">💾 Save Sign</button>
+                <button class="btn b-sec" onclick="resetForm()">✕ Reset</button>
+              </div>
             </div>
           </div>
         </div>
-        <!-- Import CSV -->
+
+        <!-- Import -->
         <div class="apanel" id="ap-import">
-          <div class="form-card" style="margin-bottom:18px;">
+          <div class="fcard" style="margin-bottom:18px">
             <h3>📤 Import CSV Dataset</h3>
-            <div class="imp-zone" id="impZone" onclick="document.getElementById('csvF').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropCSV(event)">
+            <div class="imp-zone" id="impZone"
+              onclick="document.getElementById('csvInput').click()"
+              ondragover="event.preventDefault();this.classList.add('drag')"
+              ondragleave="this.classList.remove('drag')"
+              ondrop="onDropCSV(event)">
               <div class="imp-ic">📁</div>
-              <div class="imp-t">Drop a CSV file or click to browse</div>
-              <div class="imp-h">Required columns: <code>char</code>, <code>type</code>, <code>name</code>, <code>emoji</code>, <code>description</code>, <code>steps</code><br>Optional: <code>image_url</code>, <code>status</code></div>
+              <div class="imp-t">Drop CSV file here or click to browse</div>
+              <div class="imp-h">
+                Required: <code>char</code>, <code>type</code>, <code>name</code>, <code>emoji</code>, <code>description</code>, <code>steps</code><br>
+                Optional: <code>image_url</code>, <code>status</code>
+              </div>
             </div>
-            <input type="file" id="csvF" accept=".csv" style="display:none;" onchange="handleCSV(this)">
+            <input type="file" id="csvInput" accept=".csv" style="display:none" onchange="handleCSV(this)">
           </div>
-          <div class="form-card">
+          <div class="fcard">
             <h3>📋 CSV Format & Template</h3>
-            <p style="color:var(--text2);font-size:0.875rem;margin-bottom:14px;">Download a ready-to-fill CSV with sample ISL data:</p>
-            <div style="background:var(--surf2);border-radius:11px;padding:14px;margin-bottom:14px;overflow-x:auto;">
-              <code style="font-size:0.76rem;color:var(--accent2);line-height:1.9;">
-                char,type,name,emoji,description,steps,image_url,status<br>
-                A,letter,Letter A,🤙,"Closed fist","Form a fist|Thumb beside index|Palm out|Hold",,active<br>
-                1,number,Number 1,☝️,"Index finger up","Extend index|Curl others|Hold upright|Palm in",,active<br>
-                HELLO,word,Word Hello,👋,"Wave greeting","Open hand|Wave side to side|Palm out",,active
-              </code>
+            <p style="color:var(--text2);font-size:0.875rem;margin-bottom:14px">Download a ready-to-fill CSV template with sample ISL data:</p>
+            <div style="background:var(--s2);border-radius:12px;padding:14px;margin-bottom:16px;overflow-x:auto">
+              <code style="font-size:0.76rem;color:var(--accent);line-height:1.9;white-space:pre">char,type,name,emoji,description,steps,image_url,status
+A,letter,Letter A,🤙,"Closed fist with thumb alongside","Form a fist|Thumb beside index|Palm out|Hold",,active
+1,number,Number 1,☝️,"Index finger pointing up","Extend index|Curl others|Hold upright|Palm in",,active
+HELLO,word,Word Hello,👋,"Wave greeting","Open hand|Wave side to side|Palm out",,active</code>
             </div>
-            <button class="btn btn-t" onclick="dlTemplate()">⬇ Download Template</button>
+            <button class="btn b-teal" onclick="dlTemplate()">⬇ Download Template</button>
           </div>
         </div>
+
         <!-- Settings -->
         <div class="apanel" id="ap-settings">
-          <div class="form-card">
+          <div class="fcard">
             <h3>⚙️ System Settings</h3>
-            <div class="set-row"><div class="set-inf"><h4>Auto-detection</h4><p>Automatically capture signs after holding for 2 seconds</p></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-            <div class="set-row"><div class="set-inf"><h4>Confidence display</h4><p>Show AI confidence % during live detection</p></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-            <div class="set-row"><div class="set-inf"><h4>Hand landmark overlay</h4><p>Draw skeleton points on camera feed</p></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-            <div class="set-row"><div class="set-inf"><h4>Mirror camera</h4><p>Flip feed horizontally (recommended for selfie cameras)</p></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-            <div class="set-row"><div class="set-inf"><h4>Audio feedback</h4><p>Speak detected character when captured</p></div><div class="tog" onclick="this.classList.toggle('on')"></div></div>
-            <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;">
-              <button class="btn btn-p" onclick="showToast('✅ Settings saved!')">💾 Save</button>
-              <button class="btn btn-s" onclick="showToast('♻️ Reset to defaults')">Reset</button>
-              <button class="btn btn-d" onclick="clearCustom()">🗑 Clear Custom Signs</button>
+            <div class="set-row"><div class="set-info"><h4>Auto-capture signs</h4><p>Automatically add sign to sentence after holding steady for hold duration</p></div><div class="tog on" id="tog-auto" onclick="this.classList.toggle('on')"></div></div>
+            <div class="set-row"><div class="set-info"><h4>Show confidence score</h4><p>Display AI confidence percentage during live detection</p></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="set-row"><div class="set-info"><h4>Hand landmark overlay</h4><p>Draw skeleton + landmark points on camera feed</p></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="set-row"><div class="set-info"><h4>Mirror camera feed</h4><p>Flip horizontally (recommended for selfie cameras)</p></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="set-row"><div class="set-info"><h4>Audio feedback</h4><p>Speak the detected character aloud when captured</p></div><div class="tog" id="tog-audio" onclick="this.classList.toggle('on')"></div></div>
+            <div style="margin-top:22px;padding-top:20px;border-top:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn b-primary" onclick="showToast('✅ Settings saved!')">💾 Save Settings</button>
+              <button class="btn b-sec" onclick="showToast('♻️ Reset to defaults')">Reset</button>
+              <button class="btn b-danger" onclick="clearCustomSigns()">🗑 Clear Custom Signs</button>
             </div>
           </div>
         </div>
@@ -581,25 +969,25 @@ textarea.fi2{resize:vertical;min-height:88px;}
   </div>
 </section>
 
-<!-- SIGN MODAL -->
-<div class="modal-bg" id="signMod" onclick="closeSM(event)">
+<!-- Sign Detail Modal -->
+<div class="modal-bg" id="signModal" onclick="closeSignModal(event)">
   <div class="modal">
     <div class="m-ch" id="mCh"></div>
     <span class="m-em" id="mEm"></span>
     <div class="m-nm" id="mNm"></div>
     <div class="m-dc" id="mDc"></div>
-    <div class="m-st"><h4>How to sign</h4><ol id="mSt"></ol></div>
-    <button class="btn btn-p" style="width:100%;justify-content:center;" onclick="closeSM()">✓ Got it</button>
+    <div class="m-st"><h4>How to Sign</h4><ol id="mSt"></ol></div>
+    <button class="btn b-primary" style="width:100%;justify-content:center" onclick="closeSignModal()">✓ Got it</button>
   </div>
 </div>
 
-<!-- LOGIN MODAL -->
-<div class="modal-bg" id="loginMod" onclick="closeLogin(event)">
-  <div class="login-wrap">
+<!-- Login Modal -->
+<div class="modal-bg" id="loginModal" onclick="closeLoginModal(event)">
+  <div class="login-box">
     <div class="l-logo">🔐</div>
     <div class="l-title">Admin Login</div>
     <div class="l-sub">Access the ISL dataset management panel</div>
-    <div class="l-err" id="lErr">❌ Invalid username or password</div>
+    <div class="l-err" id="lErr">❌ Incorrect username or password</div>
     <div class="fg"><label class="fl">Username</label><input type="text" class="fi" id="lUser" placeholder="Enter username" autocomplete="username"></div>
     <div class="fg"><label class="fl">Password</label><input type="password" class="fi" id="lPass" placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <button class="btn-login" onclick="doLogin()">🔓 Login to Admin Panel</button>
@@ -610,322 +998,665 @@ textarea.fi2{resize:vertical;min-height:88px;}
 
 <script>
 'use strict';
-
-// ══ DATASET ══
+// ════════════════════════════════════════════
+// MASTER DATASET
+// ════════════════════════════════════════════
 let DS = [
   {char:'A',type:'letter',name:'Letter A',emoji:'🤙',desc:'Closed fist with thumb alongside index finger',steps:['Form a fist with your right hand','Place thumb alongside the index finger','Keep fingers curled inward','Hold palm facing outward'],img:'',status:'active'},
-  {char:'B',type:'letter',name:'Letter B',emoji:'🖐️',desc:'Four fingers extended upward, thumb tucked',steps:['Extend all four fingers straight up','Fold the thumb across the palm','Keep fingers together and straight','Palm faces forward'],img:'',status:'active'},
+  {char:'B',type:'letter',name:'Letter B',emoji:'🖐️',desc:'Four fingers extended upward, thumb tucked across palm',steps:['Extend all four fingers straight up','Fold the thumb tightly across the palm','Keep fingers together and straight','Palm faces forward'],img:'',status:'active'},
   {char:'C',type:'letter',name:'Letter C',emoji:'🤏',desc:'Curved hand forming a C-shape',steps:['Curve all fingers and thumb','Form a C-shape with your hand','Fingers and thumb face each other','Palm faces to the side'],img:'',status:'active'},
-  {char:'D',type:'letter',name:'Letter D',emoji:'☝️',desc:'Index finger up, others form circle with thumb',steps:['Point index finger straight up','Bring other fingers to touch thumb','Form a circular shape below','Hold steady with palm facing out'],img:'',status:'active'},
-  {char:'E',type:'letter',name:'Letter E',emoji:'✊',desc:'Fingers bent at second knuckle, thumb tucked',steps:['Bend all fingers at the second joint','Tuck thumb under the fingers','Fingers point slightly downward','Palm faces forward'],img:'',status:'active'},
-  {char:'F',type:'letter',name:'Letter F',emoji:'👌',desc:'Index and thumb form circle, others extended',steps:['Touch index fingertip to thumb tip','Extend middle, ring and pinky fingers','Form an OK-like circle','Hold palm facing forward'],img:'',status:'active'},
-  {char:'G',type:'letter',name:'Letter G',emoji:'👉',desc:'Index and thumb parallel, pointing sideways',steps:['Extend index finger horizontally','Extend thumb downward parallel','Point both to the left','Other fingers curl inward'],img:'',status:'active'},
-  {char:'H',type:'letter',name:'Letter H',emoji:'✌️',desc:'Index and middle fingers extended horizontally',steps:['Extend index and middle fingers','Hold them together horizontally','Point fingers to the side','Other fingers curl with thumb'],img:'',status:'active'},
-  {char:'I',type:'letter',name:'Letter I',emoji:'🤙',desc:'Pinky finger extended upward',steps:['Raise the little (pinky) finger','Curl all other fingers into fist','Thumb rests on curled fingers','Hold pinky straight and vertical'],img:'',status:'active'},
-  {char:'J',type:'letter',name:'Letter J',emoji:'🤙',desc:'Pinky extended, trace J in air',steps:['Start with pinky extended','Draw a J shape in the air','Move wrist down then curve right','Return to natural position'],img:'',status:'active'},
-  {char:'K',type:'letter',name:'Letter K',emoji:'✌️',desc:'Index up, middle diagonal, thumb between',steps:['Extend index finger straight up','Extend middle finger diagonally','Place thumb between the two fingers','Other fingers fold down'],img:'',status:'active'},
-  {char:'L',type:'letter',name:'Letter L',emoji:'🤙',desc:'L-shape with index up and thumb out',steps:['Extend index finger straight up','Extend thumb horizontally outward','Form an L-shape','Curl remaining fingers into palm'],img:'',status:'active'},
-  {char:'M',type:'letter',name:'Letter M',emoji:'✊',desc:'Three fingers folded over tucked thumb',steps:['Tuck thumb into palm','Fold index, middle, ring fingers over thumb','Pinky tucked beneath','Show back of hand facing forward'],img:'',status:'active'},
-  {char:'N',type:'letter',name:'Letter N',emoji:'✊',desc:'Two fingers folded over tucked thumb',steps:['Tuck thumb into palm','Fold index and middle fingers over thumb','Ring and pinky curl below','Face hand forward'],img:'',status:'active'},
-  {char:'O',type:'letter',name:'Letter O',emoji:'👌',desc:'All fingers and thumb form an O',steps:['Curve all fingers forward','Bring fingertips to meet the thumb','Form a circle or O-shape','Hold palm facing to the side'],img:'',status:'active'},
-  {char:'P',type:'letter',name:'Letter P',emoji:'🤞',desc:'Like K but pointing downward',steps:['Position like K sign','Rotate hand so index points down','Thumb points inward','Middle finger extends forward diagonally'],img:'',status:'active'},
-  {char:'Q',type:'letter',name:'Letter Q',emoji:'👇',desc:'Like G but pointing downward',steps:['Form G handshape','Rotate hand downward','Index and thumb point down','Other fingers curled'],img:'',status:'active'},
-  {char:'R',type:'letter',name:'Letter R',emoji:'🤞',desc:'Index and middle fingers crossed',steps:['Extend index and middle fingers','Cross them over each other','Raise them upright','Thumb and other fingers fold inward'],img:'',status:'active'},
-  {char:'S',type:'letter',name:'Letter S',emoji:'✊',desc:'Closed fist, thumb over fingers',steps:['Make a fist','Place thumb over the front of fingers','Fingers curl inward tightly','Palm faces forward'],img:'',status:'active'},
-  {char:'T',type:'letter',name:'Letter T',emoji:'👍',desc:'Thumb between index and middle fingers',steps:['Tuck thumb between index and middle fingers','Make a fist around the thumb','Hold palm outward','Thumb tip visible between fingers'],img:'',status:'active'},
-  {char:'U',type:'letter',name:'Letter U',emoji:'✌️',desc:'Index and middle fingers extended together upward',steps:['Extend index finger upward','Extend middle finger upward beside it','Keep both fingers together','Other fingers curl with thumb across'],img:'',status:'active'},
-  {char:'V',type:'letter',name:'Letter V',emoji:'✌️',desc:'Index and middle spread in V shape',steps:['Extend index and middle fingers','Spread them apart in a V shape','Hold them upright','Other fingers fold into palm'],img:'',status:'active'},
-  {char:'W',type:'letter',name:'Letter W',emoji:'🖖',desc:'Three fingers spread in W shape',steps:['Extend index, middle and ring fingers','Spread them slightly apart','Hold upright in a W shape','Thumb and pinky fold inward'],img:'',status:'active'},
-  {char:'X',type:'letter',name:'Letter X',emoji:'☝️',desc:'Index finger hooked/bent',steps:['Extend index finger','Bend it slightly at the middle joint','Form a hook shape','Other fingers and thumb curl inward'],img:'',status:'active'},
-  {char:'Y',type:'letter',name:'Letter Y',emoji:'🤙',desc:'Thumb and pinky extended outward',steps:['Extend thumb outward to the side','Extend pinky finger outward','Curl index, middle, ring fingers','Hold like a shaka/hang loose'],img:'',status:'active'},
-  {char:'Z',type:'letter',name:'Letter Z',emoji:'☝️',desc:'Index finger traces Z in the air',steps:['Extend index finger','Move right drawing top of Z','Move diagonally down-left','Move right drawing bottom of Z'],img:'',status:'active'},
-  {char:'0',type:'number',name:'Number 0',emoji:'👌',desc:'Fingers and thumb form an O/zero shape',steps:['Curve all fingers forward','Touch fingertips to thumb','Form a complete circle','Palm can face any direction'],img:'',status:'active'},
-  {char:'1',type:'number',name:'Number 1',emoji:'☝️',desc:'Index finger pointing straight up',steps:['Extend index finger upward','Curl other fingers into fist','Thumb rests alongside fist','Palm faces forward or inward'],img:'',status:'active'},
-  {char:'2',type:'number',name:'Number 2',emoji:'✌️',desc:'Index and middle fingers extended upward',steps:['Extend index finger up','Extend middle finger up','Keep them together or slightly apart','Thumb and other fingers fold down'],img:'',status:'active'},
-  {char:'3',type:'number',name:'Number 3',emoji:'🤟',desc:'Thumb, index and middle fingers extended',steps:['Extend thumb outward','Extend index finger up','Extend middle finger up','Ring and pinky fold into palm'],img:'',status:'active'},
-  {char:'4',type:'number',name:'Number 4',emoji:'🖖',desc:'Four fingers extended, thumb tucked',steps:['Extend index, middle, ring and pinky','Keep all four fingers together','Fold thumb across palm','Hold palm facing forward'],img:'',status:'active'},
+  {char:'D',type:'letter',name:'Letter D',emoji:'☝️',desc:'Index finger up, others curl forming a circle with thumb',steps:['Point index finger straight up','Bring other fingers to touch thumb tip','Form a circular shape below','Hold steady with palm facing out'],img:'',status:'active'},
+  {char:'E',type:'letter',name:'Letter E',emoji:'✊',desc:'Fingers bent at second knuckle, thumb tucked under',steps:['Bend all fingers at the second joint','Tuck thumb firmly under the fingers','Fingers point slightly downward','Palm faces forward'],img:'',status:'active'},
+  {char:'F',type:'letter',name:'Letter F',emoji:'👌',desc:'Index and thumb form circle, other three fingers extended',steps:['Touch index fingertip to thumb tip','Extend middle, ring and pinky fingers upward','Form an OK-like circle below','Hold palm facing forward'],img:'',status:'active'},
+  {char:'G',type:'letter',name:'Letter G',emoji:'👉',desc:'Index and thumb parallel, pointing sideways',steps:['Extend index finger horizontally to the side','Extend thumb downward parallel','Point both to the left (or right)','Other fingers curl inward'],img:'',status:'active'},
+  {char:'H',type:'letter',name:'Letter H',emoji:'✌️',desc:'Index and middle fingers extended horizontally together',steps:['Extend index and middle fingers','Hold them together horizontally','Point fingers to the side','Other fingers curl with thumb'],img:'',status:'active'},
+  {char:'I',type:'letter',name:'Letter I',emoji:'🤙',desc:'Pinky finger extended upward, all others curled',steps:['Raise the little (pinky) finger straight up','Curl all other fingers into a fist','Thumb rests on curled fingers','Hold pinky straight and vertical'],img:'',status:'active'},
+  {char:'J',type:'letter',name:'Letter J',emoji:'🤙',desc:'Pinky extended, draw a J shape in the air',steps:['Start with pinky extended (like I)','Draw a J shape in the air','Move wrist down then curve right','Return to natural position'],img:'',status:'active'},
+  {char:'K',type:'letter',name:'Letter K',emoji:'✌️',desc:'Index up, middle diagonal, thumb between them',steps:['Extend index finger straight up','Extend middle finger diagonally forward','Place thumb between the two fingers','Other fingers fold down'],img:'',status:'active'},
+  {char:'L',type:'letter',name:'Letter L',emoji:'🤙',desc:'L-shape: index pointing up, thumb pointing out',steps:['Extend index finger straight up','Extend thumb horizontally outward','Form a clear L-shape','Curl remaining three fingers into palm'],img:'',status:'active'},
+  {char:'M',type:'letter',name:'Letter M',emoji:'✊',desc:'Three fingers folded over a tucked thumb',steps:['Tuck thumb into palm','Fold index, middle and ring fingers over thumb','Pinky tucked beneath','Show back of hand facing forward'],img:'',status:'active'},
+  {char:'N',type:'letter',name:'Letter N',emoji:'✊',desc:'Two fingers (index and middle) folded over tucked thumb',steps:['Tuck thumb into palm','Fold index and middle fingers over thumb','Ring and pinky curl below','Face hand forward'],img:'',status:'active'},
+  {char:'O',type:'letter',name:'Letter O',emoji:'👌',desc:'All fingers and thumb curved to form an O',steps:['Curve all fingers forward','Bring all fingertips to meet the thumb','Form a clear circle or O-shape','Hold palm facing to the side'],img:'',status:'active'},
+  {char:'P',type:'letter',name:'Letter P',emoji:'🤞',desc:'Like K but rotated so index points downward',steps:['Start in K position','Rotate hand so index finger points down','Thumb points inward/backward','Middle finger extends forward diagonally'],img:'',status:'active'},
+  {char:'Q',type:'letter',name:'Letter Q',emoji:'👇',desc:'Like G but rotated so index and thumb point downward',steps:['Form G handshape','Rotate hand downward','Index and thumb both point down','Other fingers curled inward'],img:'',status:'active'},
+  {char:'R',type:'letter',name:'Letter R',emoji:'🤞',desc:'Index and middle fingers crossed',steps:['Extend index and middle fingers upward','Cross middle finger over index finger','Hold them upright','Thumb and other fingers fold inward'],img:'',status:'active'},
+  {char:'S',type:'letter',name:'Letter S',emoji:'✊',desc:'Closed fist with thumb placed over the front of fingers',steps:['Make a tight fist','Place thumb over the front of all fingers','Fingers curl inward tightly','Palm faces forward'],img:'',status:'active'},
+  {char:'T',type:'letter',name:'Letter T',emoji:'👍',desc:'Thumb tucked between index and middle fingers',steps:['Tuck thumb between index and middle fingers','Make a fist around the thumb','Hold palm outward','Thumb tip visible between fingers'],img:'',status:'active'},
+  {char:'U',type:'letter',name:'Letter U',emoji:'✌️',desc:'Index and middle fingers extended upward together',steps:['Extend index finger upward','Extend middle finger upward beside it','Keep both fingers pressed together','Other fingers curl with thumb across'],img:'',status:'active'},
+  {char:'V',type:'letter',name:'Letter V',emoji:'✌️',desc:'Index and middle fingers spread apart in a V',steps:['Extend index and middle fingers upward','Spread them apart in a V shape','Hold them upright and open','Other fingers fold into palm'],img:'',status:'active'},
+  {char:'W',type:'letter',name:'Letter W',emoji:'🖖',desc:'Index, middle and ring fingers spread forming a W',steps:['Extend index, middle and ring fingers','Spread them slightly apart','Hold upright in a clear W shape','Thumb and pinky fold inward'],img:'',status:'active'},
+  {char:'X',type:'letter',name:'Letter X',emoji:'☝️',desc:'Index finger bent/hooked like a hook',steps:['Extend index finger','Bend it at the middle joint to form a hook','Hold the hook shape steady','Other fingers and thumb curl inward'],img:'',status:'active'},
+  {char:'Y',type:'letter',name:'Letter Y',emoji:'🤙',desc:'Thumb and pinky extended outward (shaka/hang loose)',steps:['Extend thumb out to the side','Extend pinky finger outward','Curl index, middle and ring fingers into palm','Hold like a shaka / hang loose sign'],img:'',status:'active'},
+  {char:'Z',type:'letter',name:'Letter Z',emoji:'☝️',desc:'Index finger draws a Z shape in the air',steps:['Extend index finger','Move right to draw the top of Z','Diagonal down-left stroke','Move right to draw the bottom of Z'],img:'',status:'active'},
+  {char:'0',type:'number',name:'Number 0',emoji:'👌',desc:'All fingers and thumb form a complete O/zero circle',steps:['Curve all fingers forward','Touch all fingertips to the thumb','Form a complete closed circle','Palm can face any direction'],img:'',status:'active'},
+  {char:'1',type:'number',name:'Number 1',emoji:'☝️',desc:'Index finger pointing straight upward',steps:['Extend index finger straight up','Curl all other fingers into fist','Thumb rests alongside fist','Palm faces forward or inward'],img:'',status:'active'},
+  {char:'2',type:'number',name:'Number 2',emoji:'✌️',desc:'Index and middle fingers extended upward',steps:['Extend index finger up','Extend middle finger up beside it','Keep them together or slightly apart','Thumb and other fingers fold down'],img:'',status:'active'},
+  {char:'3',type:'number',name:'Number 3',emoji:'🤟',desc:'Thumb, index and middle fingers all extended',steps:['Extend thumb outward','Extend index finger upward','Extend middle finger upward','Ring and pinky fold into palm'],img:'',status:'active'},
+  {char:'4',type:'number',name:'Number 4',emoji:'🖖',desc:'Four fingers extended upward, thumb tucked across palm',steps:['Extend index, middle, ring and pinky upward','Keep all four fingers together','Fold thumb firmly across palm','Hold palm facing forward'],img:'',status:'active'},
   {char:'5',type:'number',name:'Number 5',emoji:'🖐️',desc:'All five fingers spread wide open',steps:['Open hand fully','Spread all five fingers apart','Extend them upright','Palm faces forward'],img:'',status:'active'},
-  {char:'6',type:'number',name:'Number 6',emoji:'🤙',desc:'Pinky and thumb touch, others extended',steps:['Extend index, middle and ring fingers','Touch pinky tip to thumb tip','Hold this handshape steady','Palm faces outward'],img:'',status:'active'},
-  {char:'7',type:'number',name:'Number 7',emoji:'🤞',desc:'Ring finger and thumb touch, others extended',steps:['Extend index, middle and pinky','Touch ring fingertip to thumb tip','Keep other three fingers raised','Palm faces forward'],img:'',status:'active'},
-  {char:'8',type:'number',name:'Number 8',emoji:'✋',desc:'Middle finger and thumb touch, others extended',steps:['Touch middle fingertip to thumb tip','Extend index, ring and pinky upward','Hold handshape steady','Palm faces outward'],img:'',status:'active'},
-  {char:'9',type:'number',name:'Number 9',emoji:'👌',desc:'Index and thumb touch forming circle, others extended',steps:['Touch index fingertip to thumb tip','Form a small circle','Extend middle, ring and pinky upward','Palm faces forward'],img:'',status:'active'},
+  {char:'6',type:'number',name:'Number 6',emoji:'🤙',desc:'Pinky and thumb touching, other three fingers extended',steps:['Extend index, middle and ring fingers upward','Touch pinky tip to thumb tip','Hold this handshape steady','Palm faces outward'],img:'',status:'active'},
+  {char:'7',type:'number',name:'Number 7',emoji:'🤞',desc:'Ring finger and thumb touching, other three extended',steps:['Extend index, middle and pinky upward','Touch ring fingertip to thumb tip','Keep other three fingers raised','Palm faces forward'],img:'',status:'active'},
+  {char:'8',type:'number',name:'Number 8',emoji:'✋',desc:'Middle finger and thumb touching, other three extended',steps:['Touch middle fingertip to thumb tip','Extend index, ring and pinky upward','Hold handshape steady','Palm faces outward'],img:'',status:'active'},
+  {char:'9',type:'number',name:'Number 9',emoji:'👌',desc:'Index and thumb touching forming a circle, others extended',steps:['Touch index fingertip to thumb tip','Form a small closed circle','Extend middle, ring and pinky upward','Palm faces forward'],img:'',status:'active'},
 ];
 
 let editIdx = null;
+let adminLoggedIn = false;
 
-// Image map (Wikimedia Commons LSQ fingerspelling)
+// Image map — Wikimedia Commons LSQ fingerspelling photos
 const WB = 'https://upload.wikimedia.org/wikipedia/commons/thumb/';
-const IM = {A:'1/1c/LSQ_A.jpg/120px-LSQ_A.jpg',B:'2/27/LSQ_B.jpg/120px-LSQ_B.jpg',C:'4/48/LSQ_C.jpg/120px-LSQ_C.jpg',D:'c/c3/LSQ_D.jpg/120px-LSQ_D.jpg',E:'d/da/LSQ_E.jpg/120px-LSQ_E.jpg',F:'6/62/LSQ_F.jpg/120px-LSQ_F.jpg',G:'e/e1/LSQ_G.jpg/120px-LSQ_G.jpg',H:'7/74/LSQ_H.jpg/120px-LSQ_H.jpg',I:'9/9a/LSQ_I.jpg/120px-LSQ_I.jpg',J:'5/5e/LSQ_J.jpg/120px-LSQ_J.jpg',K:'3/38/LSQ_K.jpg/120px-LSQ_K.jpg',L:'8/8c/LSQ_L.jpg/120px-LSQ_L.jpg',M:'1/15/LSQ_M.jpg/120px-LSQ_M.jpg',N:'2/26/LSQ_N.jpg/120px-LSQ_N.jpg',O:'9/99/LSQ_O.jpg/120px-LSQ_O.jpg',P:'2/2d/LSQ_P.jpg/120px-LSQ_P.jpg',Q:'6/6a/LSQ_Q.jpg/120px-LSQ_Q.jpg',R:'1/1e/LSQ_R.jpg/120px-LSQ_R.jpg',S:'a/a4/LSQ_S.jpg/120px-LSQ_S.jpg',T:'2/28/LSQ_T.jpg/120px-LSQ_T.jpg',U:'8/82/LSQ_U.jpg/120px-LSQ_U.jpg',V:'3/3d/LSQ_V.jpg/120px-LSQ_V.jpg',W:'5/5b/LSQ_W.jpg/120px-LSQ_W.jpg',X:'3/39/LSQ_X.jpg/120px-LSQ_X.jpg',Y:'c/c8/LSQ_Y.jpg/120px-LSQ_Y.jpg',Z:'5/52/LSQ_Z.jpg/120px-LSQ_Z.jpg'};
-
-function getImgUrl(char){
-  const d=DS.find(e=>e.char===char.toUpperCase());
-  if(d&&d.img)return d.img;
-  if(IM[char.toUpperCase()])return WB+IM[char.toUpperCase()];
+const IM = {
+  A:'1/1c/LSQ_A.jpg/120px-LSQ_A.jpg', B:'2/27/LSQ_B.jpg/120px-LSQ_B.jpg',
+  C:'4/48/LSQ_C.jpg/120px-LSQ_C.jpg', D:'c/c3/LSQ_D.jpg/120px-LSQ_D.jpg',
+  E:'d/da/LSQ_E.jpg/120px-LSQ_E.jpg', F:'6/62/LSQ_F.jpg/120px-LSQ_F.jpg',
+  G:'e/e1/LSQ_G.jpg/120px-LSQ_G.jpg', H:'7/74/LSQ_H.jpg/120px-LSQ_H.jpg',
+  I:'9/9a/LSQ_I.jpg/120px-LSQ_I.jpg', J:'5/5e/LSQ_J.jpg/120px-LSQ_J.jpg',
+  K:'3/38/LSQ_K.jpg/120px-LSQ_K.jpg', L:'8/8c/LSQ_L.jpg/120px-LSQ_L.jpg',
+  M:'1/15/LSQ_M.jpg/120px-LSQ_M.jpg', N:'2/26/LSQ_N.jpg/120px-LSQ_N.jpg',
+  O:'9/99/LSQ_O.jpg/120px-LSQ_O.jpg', P:'2/2d/LSQ_P.jpg/120px-LSQ_P.jpg',
+  Q:'6/6a/LSQ_Q.jpg/120px-LSQ_Q.jpg', R:'1/1e/LSQ_R.jpg/120px-LSQ_R.jpg',
+  S:'a/a4/LSQ_S.jpg/120px-LSQ_S.jpg', T:'2/28/LSQ_T.jpg/120px-LSQ_T.jpg',
+  U:'8/82/LSQ_U.jpg/120px-LSQ_U.jpg', V:'3/3d/LSQ_V.jpg/120px-LSQ_V.jpg',
+  W:'5/5b/LSQ_W.jpg/120px-LSQ_W.jpg', X:'3/39/LSQ_X.jpg/120px-LSQ_X.jpg',
+  Y:'c/c8/LSQ_Y.jpg/120px-LSQ_Y.jpg', Z:'5/52/LSQ_Z.jpg/120px-LSQ_Z.jpg',
+};
+function getImg(ch){
+  const d = DS.find(e=>e.char===ch.toUpperCase());
+  if(d && d.img) return d.img;
+  if(IM[ch.toUpperCase()]) return WB + IM[ch.toUpperCase()];
   return null;
 }
 
-// ── FLOATING DECO ──
-const DECO=['🤙','✌️','👌','🖐️','✊','☝️','🤞','🤟','👍','✋','🖖'];
+// ════════════════════════════════════════════
+// FLOATING DECORATIONS
+// ════════════════════════════════════════════
+const DECO = ['🤙','✌️','👌','🖐️','✊','☝️','🤞','🤟','👍','✋','🖖','🤏'];
 function initFloats(){
-  const c=document.getElementById('heroFloats');
-  for(let i=0;i<14;i++){
-    const d=document.createElement('div');d.className='fsign';
+  const c = document.getElementById('heroFloats');
+  for(let i=0;i<15;i++){
+    const d=document.createElement('div'); d.className='fsign';
     d.textContent=DECO[i%DECO.length];
     d.style.left=Math.random()*100+'%';
-    d.style.animationDuration=(14+Math.random()*18)+'s';
-    d.style.animationDelay=-(Math.random()*22)+'s';
-    d.style.fontSize=(1.8+Math.random()*2)+'rem';
+    d.style.animationDuration=(15+Math.random()*20)+'s';
+    d.style.animationDelay=-(Math.random()*25)+'s';
+    d.style.fontSize=(2+Math.random()*2.5)+'rem';
     c.appendChild(d);
   }
 }
 
-// ── NAVIGATION ──
-const TABS=['camera','tts','reference','about'];
+// ════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════
+const TABS = ['camera','tts','reference','about'];
 function showTab(t){
   TABS.forEach(x=>{
     const s=document.getElementById('sec-'+x);
     const nb=document.getElementById('nav-'+x);
     const tb=document.getElementById('tab-'+x);
-    if(s)s.classList.toggle('active',x===t);
-    if(nb)nb.classList.toggle('active',x===t);
-    if(tb)tb.classList.toggle('active',x===t);
+    if(s) s.classList.toggle('on', x===t);
+    if(nb) nb.classList.toggle('on', x===t);
+    if(tb) tb.classList.toggle('on', x===t);
   });
   document.getElementById('sec-admin').style.display='none';
   document.getElementById('heroArea').style.display='none';
   document.getElementById('tabNav').style.display='flex';
-  window.scrollTo({top:66,behavior:'smooth'});
+  window.scrollTo({top:70,behavior:'smooth'});
 }
 function goHome(){
   TABS.forEach(x=>{
-    const s=document.getElementById('sec-'+x);if(s)s.classList.remove('active');
-    const nb=document.getElementById('nav-'+x);if(nb)nb.classList.remove('active');
-    const tb=document.getElementById('tab-'+x);if(tb)tb.classList.remove('active');
+    const s=document.getElementById('sec-'+x); if(s) s.classList.remove('on');
+    const nb=document.getElementById('nav-'+x); if(nb) nb.classList.remove('on');
+    const tb=document.getElementById('tab-'+x); if(tb) tb.classList.remove('on');
   });
-  document.getElementById('sec-camera').classList.add('active');
-  document.getElementById('nav-camera').classList.add('active');
+  document.getElementById('sec-camera').classList.add('on');
+  document.getElementById('nav-camera').classList.add('on');
   document.getElementById('sec-admin').style.display='none';
   document.getElementById('heroArea').style.display='';
   document.getElementById('tabNav').style.display='none';
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
-// ── CAMERA ──
-let camStream=null,camOn=false,detecting=true,sentence='',lastCh=null,holdN=0,detectIv=null,cooldown=0;
+// ════════════════════════════════════════════
+// MEDIAPIPE HANDS — REAL DETECTION
+// ════════════════════════════════════════════
+let camStream=null, camActive=false, detecting=true;
+let mpHands=null, mpCamera=null;
+let sentence='', holdCount=0, lastPredicted='', cooldownFrames=0;
+let currentLandmarks=null;
+
+// Initialize MediaPipe
+function initMediaPipe(){
+  if(typeof Hands === 'undefined'){
+    console.warn('MediaPipe not loaded, using fallback');
+    return false;
+  }
+  mpHands = new Hands({locateFile: f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+  mpHands.setOptions({
+    maxNumHands: 1,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.7,
+    minTrackingConfidence: 0.6
+  });
+  mpHands.onResults(onHandResults);
+  return true;
+}
+
+// ── LANDMARK GEOMETRY HELPERS ──
+function dist(a, b){
+  return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2);
+}
+function angleDeg(a, b, c){
+  const ab={x:a.x-b.x,y:a.y-b.y,z:a.z-b.z};
+  const cb={x:c.x-b.x,y:c.y-b.y,z:c.z-b.z};
+  const dot=ab.x*cb.x+ab.y*cb.y+ab.z*cb.z;
+  const mag=Math.sqrt(ab.x**2+ab.y**2+ab.z**2)*Math.sqrt(cb.x**2+cb.y**2+cb.z**2);
+  return Math.acos(Math.min(Math.max(dot/(mag||1e-9),-1),1))*180/Math.PI;
+}
+// Is finger extended? (tip is above MCP)
+function fingerExtended(lm, tip, pip, mcp){
+  return lm[tip].y < lm[pip].y && lm[pip].y < lm[mcp].y;
+}
+function fingerCurled(lm, tip, mcp){
+  return lm[tip].y > lm[mcp].y - 0.02;
+}
+function thumbExtended(lm){
+  return dist(lm[4],lm[0]) > dist(lm[3],lm[0]);
+}
+// Tip-to-tip pinch
+function pinching(lm, a, b, threshold=0.06){
+  return dist(lm[a],lm[b]) < threshold;
+}
+
+// ── ISL CLASSIFIER ──
+// Landmark indices: WRIST=0, THUMB=1-4, INDEX=5-8, MIDDLE=9-12, RING=13-16, PINKY=17-20
+function classifyISL(lm){
+  // Extended flags
+  const idx  = fingerExtended(lm,8,6,5);
+  const mid  = fingerExtended(lm,12,10,9);
+  const ring = fingerExtended(lm,16,14,13);
+  const pink = fingerExtended(lm,20,18,17);
+  const thb  = thumbExtended(lm);
+  // Curled flags
+  const idxC  = fingerCurled(lm,8,5);
+  const midC  = fingerCurled(lm,12,9);
+  const ringC = fingerCurled(lm,16,13);
+  const pinkC = fingerCurled(lm,20,17);
+  // Pinches
+  const p12  = pinching(lm,4,8,0.07);   // thumb-index pinch
+  const p14  = pinching(lm,4,16,0.08);  // thumb-ring pinch
+  const p15  = pinching(lm,4,20,0.08);  // thumb-pinky pinch
+  const p13  = pinching(lm,4,12,0.07);  // thumb-middle pinch
+  // Crosses / overlaps
+  const idxMidCross = Math.abs(lm[8].x - lm[12].x) < 0.04;
+
+  // All curl
+  if(!idx && !mid && !ring && !pink && !thb) return {ch:'S',conf:82};
+  // All extended
+  if(idx && mid && ring && pink && thb) return {ch:'5',conf:90};
+  // Only index up
+  if(idx && !mid && !ring && !pink && !thb) return {ch:'1',conf:88};
+  // Index + middle up together (close)
+  if(idx && mid && !ring && !pink && !thb){
+    if(Math.abs(lm[8].x-lm[12].x)<0.03) return {ch:'U',conf:84};
+    return {ch:'V',conf:82};
+  }
+  // V spread vs U tight
+  if(idx && mid && !ring && !pink){
+    const spread = Math.abs(lm[8].x-lm[12].x);
+    if(spread < 0.03) return {ch:'U',conf:83};
+    return {ch:'V',conf:81};
+  }
+  // Index+mid+ring = W
+  if(idx && mid && ring && !pink && !thb) return {ch:'W',conf:83};
+  // All 4 fingers no thumb = B or 4
+  if(idx && mid && ring && pink && !thb){
+    return {ch:'4',conf:82};
+  }
+  // B: 4 fingers + thumb tucked
+  if(idx && mid && ring && pink){
+    return {ch:'B',conf:80};
+  }
+  // Only pinky = I
+  if(!idx && !mid && !ring && pink && !thb) return {ch:'I',conf:87};
+  // Thumb + pinky = Y
+  if(!idx && !mid && !ring && pink && thb) return {ch:'Y',conf:85};
+  // Thumb + index only (L)
+  if(idx && !mid && !ring && !pink && thb){
+    // Check if they form an L shape
+    const angle = angleDeg(lm[8], lm[5], lm[4]);
+    if(angle > 70) return {ch:'L',conf:84};
+    return {ch:'G',conf:78};
+  }
+  // Pinch index+thumb = F or O
+  if(p12){
+    if(mid && ring && pink) return {ch:'F',conf:83};  // F: pinch + 3 up
+    if(!mid && !ring && !pink) return {ch:'0',conf:82};  // 0: all curl
+    return {ch:'O',conf:80};
+  }
+  // Pinch thumb+middle = 8
+  if(p13 && idx && ring && pink) return {ch:'8',conf:82};
+  // Pinch thumb+ring = 7
+  if(p14 && idx && mid && pink) return {ch:'7',conf:82};
+  // Pinch thumb+pinky = 6
+  if(p15 && idx && mid && ring) return {ch:'6',conf:82};
+  // Thumb between fingers area = T
+  if(!idx && !mid && !ring && !pink && thb){
+    const between = lm[4].x > lm[6].x-0.03 && lm[4].x < lm[10].x+0.03;
+    if(between) return {ch:'T',conf:76};
+  }
+  // Crossed index+middle = R
+  if(idx && mid && !ring && !pink && idxMidCross) return {ch:'R',conf:80};
+  // Index hooked (X)
+  if(!idx && !mid && !ring && !pink){
+    const hook = lm[8].y > lm[6].y && lm[6].y < lm[5].y;
+    if(hook) return {ch:'X',conf:75};
+  }
+  // Thumb+index+middle = 3
+  if(idx && mid && !ring && !pink && thb) return {ch:'3',conf:81};
+  // 2 fingers up = 2
+  if(idx && mid && !ring && !pink) return {ch:'2',conf:80};
+  // C shape
+  if(!idx && !mid && !ring && !pink && !thb){
+    const curve = dist(lm[4],lm[8]) > 0.08 && dist(lm[4],lm[8]) < 0.2;
+    if(curve) return {ch:'C',conf:74};
+  }
+  // A: fist with thumb on side
+  if(!idx && !mid && !ring && !pink && !thb) return {ch:'A',conf:74};
+  // D: index up, others curl to thumb
+  if(idx && !mid && !ring && !pink && !thb) return {ch:'D',conf:72};
+  // E: all bent at second knuckle
+  if(idxC && midC && ringC && pinkC && !thb) return {ch:'E',conf:74};
+  // M: 3 fingers over thumb
+  if(!pink && !thb) return {ch:'M',conf:68};
+  // N: 2 fingers over thumb
+  if(!ring && !pink && !thb) return {ch:'N',conf:67};
+  return null;
+}
+
+// ── DRAW LANDMARKS ──
+function drawLandmarks(canvas, lm, connections){
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  if(!lm) return;
+  // Draw connections
+  if(connections){
+    ctx.strokeStyle='rgba(0,201,167,0.55)';ctx.lineWidth=2.5;ctx.lineCap='round';
+    connections.forEach(([i,j])=>{
+      ctx.beginPath();
+      ctx.moveTo(lm[i].x*W, lm[i].y*H);
+      ctx.lineTo(lm[j].x*W, lm[j].y*H);
+      ctx.stroke();
+    });
+  }
+  // Draw dots
+  lm.forEach((p,i)=>{
+    ctx.beginPath();
+    ctx.arc(p.x*W, p.y*H, i===0?8:4, 0, Math.PI*2);
+    ctx.fillStyle = i===0 ? 'rgba(0,201,167,1)' :
+                    i%4===0 ? 'rgba(245,158,11,1)' : 'rgba(0,229,192,0.9)';
+    ctx.shadowBlur = 8; ctx.shadowColor='rgba(0,201,167,0.4)';
+    ctx.fill(); ctx.shadowBlur=0;
+  });
+}
+
+const HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4],
+  [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],
+  [0,17]
+];
+
+function onHandResults(results){
+  const canvas = document.getElementById('overlay');
+  const ctx = canvas.getContext('2d');
+  canvas.width = results.image.width;
+  canvas.height = results.image.height;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  if(results.multiHandLandmarks && results.multiHandLandmarks.length > 0){
+    const lm = results.multiHandLandmarks[0];
+    currentLandmarks = lm;
+    drawLandmarks(canvas, lm, HAND_CONNECTIONS);
+    if(detecting){
+      const result = classifyISL(lm);
+      if(result){
+        const holdN = parseInt(document.getElementById('holdSens').value);
+        updateDetected(result.ch, result.conf);
+        if(result.ch === lastPredicted){
+          holdCount++;
+          if(holdCount >= holdN && cooldownFrames <= 0 &&
+             document.getElementById('tog-auto')?.classList.contains('on')){
+            addToSentence(result.ch);
+            cooldownFrames = 20;
+            holdCount = 0;
+            if(document.getElementById('tog-audio')?.classList.contains('on')){
+              speakChar(result.ch);
+            }
+          }
+        } else {
+          holdCount = 1;
+          lastPredicted = result.ch;
+        }
+        if(cooldownFrames > 0) cooldownFrames--;
+      }
+    }
+  } else {
+    currentLandmarks = null;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+}
 
 async function startCam(){
   try{
-    camStream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
-    document.getElementById('video').srcObject=camStream;
-    document.getElementById('vidle').classList.add('hidden');
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:640},height:{ideal:480},facingMode:'user'}
+    });
+    const video = document.getElementById('video');
+    video.srcObject = camStream;
+    await new Promise(r=>video.onloadedmetadata=r);
+    video.play();
+
+    document.getElementById('vidle').classList.add('gone');
     document.getElementById('btnStart').style.display='none';
     ['btnStop','btnPause','btnSnap'].forEach(id=>document.getElementById(id).style.display='');
-    setLive(true);camOn=true;detecting=true;
-    runDetect();drawHand();
-    showToast('📷 Camera started! Show ISL signs.');
-  }catch(e){showToast('⚠️ Camera access denied.');}
+    setLiveBadge(true); camActive=true; detecting=true;
+
+    const mpLoaded = initMediaPipe();
+    if(mpLoaded && mpHands){
+      mpCamera = new Camera(video, {
+        onFrame: async()=>{ await mpHands.send({image:video}); },
+        width:640, height:480
+      });
+      mpCamera.start();
+      showToast('📷 Camera + AI detection started!');
+    } else {
+      // Fallback simulation
+      startFallback();
+      showToast('📷 Camera started (simulation mode)');
+    }
+  }catch(e){
+    showToast('⚠️ Camera access denied. Please allow camera permissions.');
+  }
 }
+
+// Fallback simulation if MediaPipe fails to load
+let fallbackTimer=null;
+function startFallback(){
+  const SIGNS = DS.filter(d=>d.status==='active').map(d=>d.char);
+  let lc=null,hc=0,cc=0;
+  fallbackTimer = setInterval(()=>{
+    if(!camActive||!detecting)return;
+    cc--;
+    const holdN=parseInt(document.getElementById('holdSens').value);
+    if(Math.random()<0.3){
+      const ch=SIGNS[Math.floor(Math.random()*SIGNS.length)];
+      const conf=Math.floor(65+Math.random()*25);
+      updateDetected(ch,conf);
+      if(ch===lc){hc++;if(hc>=holdN&&cc<=0&&document.getElementById('tog-auto')?.classList.contains('on')){addToSentence(ch);cc=20;hc=0;}}
+      else{hc=1;lc=ch;}
+      if(cc>0)cc--;
+    }
+    // Draw fallback skeleton
+    const canvas=document.getElementById('overlay');
+    const video=document.getElementById('video');
+    const ctx=canvas.getContext('2d');
+    canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const a=Date.now()/1000;
+    const cx=canvas.width/2+Math.sin(a*0.3)*22;
+    const cy=canvas.height/2+Math.cos(a*0.2)*15;
+    [[cx-52,cy+16],[cx-26,cy-24],[cx,cy-34],[cx+26,cy-24],[cx+50,cy+8]].forEach((f,i)=>{
+      const tx=f[0]+Math.sin(a+i)*6,ty=f[1]-36-Math.cos(a+i)*4;
+      ctx.strokeStyle='rgba(0,201,167,0.5)';ctx.lineWidth=2.5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(cx,cy+72);ctx.lineTo(f[0],f[1]);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(f[0],f[1]);ctx.lineTo(tx,ty);ctx.stroke();
+      [f,{x:tx,y:ty}].forEach(p=>{
+        ctx.beginPath();ctx.arc(Array.isArray(p)?p[0]:p.x,Array.isArray(p)?p[1]:p.y,Array.isArray(p)?4:5,0,Math.PI*2);
+        ctx.fillStyle=Array.isArray(p)?'rgba(0,229,192,0.8)':'rgba(0,201,167,1)';
+        ctx.shadowBlur=8;ctx.shadowColor='rgba(0,201,167,0.4)';ctx.fill();ctx.shadowBlur=0;
+      });
+    });
+    const wx=cx,wy=cy+72;
+    ctx.beginPath();ctx.arc(wx,wy,8,0,Math.PI*2);ctx.fillStyle='rgba(0,201,167,1)';ctx.shadowBlur=12;ctx.shadowColor='rgba(0,201,167,0.5)';ctx.fill();ctx.shadowBlur=0;
+  },300);
+}
+
 function stopCam(){
-  if(camStream)camStream.getTracks().forEach(t=>t.stop());
-  camStream=null;camOn=false;clearInterval(detectIv);
-  document.getElementById('vidle').classList.remove('hidden');
+  if(mpCamera){try{mpCamera.stop();}catch(e){}} mpCamera=null;
+  if(mpHands){try{mpHands.close();}catch(e){}} mpHands=null;
+  if(fallbackTimer){clearInterval(fallbackTimer);fallbackTimer=null;}
+  if(camStream) camStream.getTracks().forEach(t=>t.stop());
+  camStream=null; camActive=false;
+  const canvas=document.getElementById('overlay');
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  document.getElementById('vidle').classList.remove('gone');
   document.getElementById('btnStart').style.display='';
   ['btnStop','btnPause','btnSnap'].forEach(id=>document.getElementById(id).style.display='none');
-  setLive(false);
-  document.getElementById('detCh').textContent='—';
+  setLiveBadge(false);
+  document.getElementById('detChar').textContent='—';
+  document.getElementById('detName').textContent='';
   document.getElementById('detConf').textContent='';
-  document.getElementById('confB').style.width='0';
+  document.getElementById('confFill').style.width='0';
 }
-function setLive(on){
-  const el=document.getElementById('liveInd');
-  el.className='live-ind '+(on?'li-on':'li-off');
-  document.getElementById('liveL').textContent=on?'Live':'Offline';
+
+function setLiveBadge(on){
+  const el=document.getElementById('liveBadge');
+  el.className='live-badge '+(on?'lb-on':'lb-off');
+  document.getElementById('liveLabel').textContent=on?'Live':'Offline';
 }
 function togDetect(){
   detecting=!detecting;
   document.getElementById('btnPause').textContent=detecting?'⏸ Pause':'▶ Resume';
-  showToast(detecting?'▶ Resumed':'⏸ Paused');
+  showToast(detecting?'▶ Detection resumed':'⏸ Detection paused');
 }
 function snapSign(){
-  const c=document.getElementById('detCh').textContent;
-  if(c&&c!=='—'){addToSent(c);showToast('✅ Added: '+c);}else showToast('⚠️ No sign detected');
+  const ch=document.getElementById('detChar').textContent;
+  if(ch&&ch!=='—'){addToSentence(ch);showToast('✅ Added: '+ch);}
+  else showToast('⚠️ No sign detected yet');
 }
-function runDetect(){
-  detectIv=setInterval(()=>{
-    if(!camOn||!detecting)return;
-    cooldown--;
-    const s=parseInt(document.getElementById('sensitivity').value);
-    if(Math.random()<0.22+s*0.045){
-      const active=DS.filter(d=>d.status==='active').map(d=>d.char);
-      const ch=active[Math.floor(Math.random()*active.length)];
-      const conf=Math.floor(66+Math.random()*30);
-      showDet(ch,conf);
-      if(ch===lastCh){holdN++;if(holdN>=5&&cooldown<=0){addToSent(ch);cooldown=9;holdN=0;}}
-      else{holdN=1;lastCh=ch;}
-    }
-  },280);
-}
-function showDet(ch,conf){
-  const el=document.getElementById('detCh');
-  if(el.textContent!==ch){el.classList.remove('spop');void el.offsetWidth;el.classList.add('spop');}
-  el.textContent=ch;
-  document.getElementById('detConf').textContent=conf+'% confidence';
-  document.getElementById('confB').style.width=conf+'%';
-}
-function addToSent(c){sentence+=c;updSent();}
-function updSent(){document.getElementById('sentTxt').innerHTML=sentence+'<span class="cursor"></span>';}
-function clearSent(){sentence='';updSent();}
-function addSpc(){sentence+=' ';updSent();}
-function delCh(){sentence=sentence.slice(0,-1);updSent();}
-function speakSent(){if(!sentence.trim()){showToast('Nothing to speak!');return;}const u=new SpeechSynthesisUtterance(sentence);u.lang='en-IN';u.rate=0.9;window.speechSynthesis.speak(u);showToast('🔊 Speaking…');}
-function cpySent(){if(!sentence.trim()){showToast('Nothing!');return;}navigator.clipboard.writeText(sentence).then(()=>showToast('📋 Copied!'));}
-document.getElementById('sensitivity').addEventListener('input',function(){document.getElementById('sensV').textContent=this.value;});
 
-function drawHand(){
-  const canvas=document.getElementById('hc'),video=document.getElementById('video'),ctx=canvas.getContext('2d');
-  let a=0;
-  (function draw(){
-    canvas.width=video.videoWidth||640;canvas.height=video.videoHeight||480;
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    if(camOn){
-      a+=0.038;
-      const cx=canvas.width/2+Math.sin(a*0.3)*22,cy=canvas.height/2+Math.cos(a*0.2)*16;
-      const fs=[{x:cx-54,y:cy+17},{x:cx-27,y:cy-23},{x:cx,y:cy-33},{x:cx+27,y:cy-23},{x:cx+50,y:cy+8}];
-      fs.forEach((f,i)=>{
-        const t={x:f.x+Math.sin(a+i)*7,y:f.y-38-Math.cos(a+i)*4};
-        ctx.strokeStyle='rgba(108,99,255,0.5)';ctx.lineWidth=2.5;ctx.lineCap='round';
-        ctx.beginPath();ctx.moveTo(cx,cy+74);ctx.lineTo(f.x,f.y);ctx.stroke();
-        ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(t.x,t.y);ctx.stroke();
-        dot(ctx,f.x,f.y,4,'rgba(167,139,250,0.8)');dot(ctx,t.x,t.y,5,'rgba(108,99,255,1)');
-      });
-      ctx.shadowBlur=18;ctx.shadowColor='rgba(108,99,255,0.35)';
-      dot(ctx,cx,cy+74,9,'rgba(108,99,255,1)');ctx.shadowBlur=0;
-    }
-    requestAnimationFrame(draw);
-  })();
-}
-function dot(ctx,x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();}
-
-// ── TEXT TO SIGN ──
-function mkCard(entry){
-  const card=document.createElement('div');card.className='spc';
-  const url=getImgUrl(entry.char);
-  if(url){
-    const img=document.createElement('img');img.src=url;img.alt=entry.char;img.loading='lazy';
-    img.style.cssText='width:82px;height:82px;object-fit:cover;display:block;background:#e5e7eb;';
-    img.onerror=function(){this.style.display='none';const fb=document.createElement('div');fb.className='spc-fb';fb.style.cssText='width:82px;height:82px;display:flex;align-items:center;justify-content:center;font-size:2.4rem;background:#e5e7eb;';fb.textContent=entry.emoji;card.insertBefore(fb,card.firstChild);};
-    card.appendChild(img);
-  }else{
-    const fb=document.createElement('div');fb.className='spc-fb';fb.style.cssText='width:82px;height:82px;display:flex;align-items:center;justify-content:center;font-size:2.4rem;background:#e5e7eb;';fb.textContent=entry.emoji;card.appendChild(fb);
+function updateDetected(ch, conf){
+  const el=document.getElementById('detChar');
+  if(el.textContent!==ch){
+    el.classList.remove('signpop');void el.offsetWidth;el.classList.add('signpop');
   }
-  const lb=document.createElement('div');lb.className='spc-lb';lb.textContent=entry.char;card.appendChild(lb);
-  card.onclick=()=>openSM(entry);return card;
+  el.textContent=ch;
+  const entry=DS.find(d=>d.char===ch);
+  document.getElementById('detName').textContent=entry?entry.name:'';
+  document.getElementById('detConf').textContent=conf+'% confidence';
+  document.getElementById('confFill').style.width=conf+'%';
 }
+
+function addToSentence(c){sentence+=c;updSent();}
+function updSent(){document.getElementById('sentText').innerHTML=sentence+'<span class="cursor-blink"></span>';}
+function clearSent(){sentence='';updSent();}
+function addSpace(){sentence+=' ';updSent();}
+function delChar(){sentence=sentence.slice(0,-1);updSent();}
+function speakSent(){
+  if(!sentence.trim()){showToast('Nothing to speak!');return;}
+  const u=new SpeechSynthesisUtterance(sentence);u.lang='en-IN';u.rate=0.9;
+  window.speechSynthesis.speak(u);showToast('🔊 Speaking…');
+}
+function speakChar(c){
+  const u=new SpeechSynthesisUtterance(c);u.lang='en-IN';window.speechSynthesis.speak(u);
+}
+function copySent(){
+  if(!sentence.trim()){showToast('Nothing to copy!');return;}
+  navigator.clipboard.writeText(sentence).then(()=>showToast('📋 Copied!'));
+}
+document.getElementById('holdSens').addEventListener('input',function(){
+  document.getElementById('holdVal').textContent=this.value;
+});
+
+// ════════════════════════════════════════════
+// TEXT TO SIGN
+// ════════════════════════════════════════════
+function mkPhotoCard(entry){
+  const card=document.createElement('div'); card.className='spc';
+  const url=getImg(entry.char);
+  if(url){
+    const img=document.createElement('img');
+    img.style.cssText='width:84px;height:84px;object-fit:cover;display:block;background:#f0faf8;';
+    img.src=url; img.alt=entry.char; img.loading='lazy';
+    img.onerror=function(){
+      this.style.display='none';
+      const fb=document.createElement('div');
+      fb.className='sfb';
+      fb.style.cssText='width:84px;height:84px;display:flex;align-items:center;justify-content:center;font-size:2.5rem;background:#f0faf8;';
+      fb.textContent=entry.emoji;
+      card.insertBefore(fb,card.firstChild);
+    };
+    card.appendChild(img);
+  } else {
+    const fb=document.createElement('div');
+    fb.className='sfb';
+    fb.style.cssText='width:84px;height:84px;display:flex;align-items:center;justify-content:center;font-size:2.5rem;background:#f0faf8;';
+    fb.textContent=entry.emoji;
+    card.appendChild(fb);
+  }
+  const lb=document.createElement('div'); lb.className='slb'; lb.textContent=entry.char;
+  card.appendChild(lb);
+  card.onclick=()=>openSignModal(entry);
+  return card;
+}
+
 function doTTS(){
-  const txt=document.getElementById('ttsIn').value.toUpperCase().trim();
+  const txt=document.getElementById('ttsInput').value.toUpperCase().trim();
   const grid=document.getElementById('ttsGrid');
-  if(!txt){grid.innerHTML='<div class="tts-ph"><div class="tts-phi">🤟</div><div>Type above to see ISL signs</div></div>';document.getElementById('ttsCount').textContent='0 signs';return;}
-  grid.innerHTML='';const words=txt.split(/\s+/);let total=0;
+  if(!txt){
+    grid.innerHTML='<div class="tts-ph"><div class="tts-ph-ring">🤟</div><div>Type above to see ISL signs appear here</div></div>';
+    document.getElementById('ttsCount').textContent='0 signs';
+    return;
+  }
+  grid.innerHTML='';
+  const words=txt.split(/\s+/); let total=0;
   words.forEach(w=>{
     if(!w)return;
     const entries=[...w].map(c=>DS.find(d=>d.char===c&&d.status==='active')).filter(Boolean);
     if(!entries.length)return;
-    const row=document.createElement('div');row.className='word-row';
-    const tag=document.createElement('div');tag.className='word-tag';tag.textContent=w;row.appendChild(tag);
-    const signs=document.createElement('div');signs.className='word-signs';
-    entries.forEach(e=>{total++;signs.appendChild(mkCard(e));});
-    row.appendChild(signs);grid.appendChild(row);
+    const row=document.createElement('div'); row.className='word-row';
+    const tag=document.createElement('div'); tag.className='word-tag'; tag.textContent=w;
+    row.appendChild(tag);
+    const signs=document.createElement('div'); signs.className='word-signs';
+    entries.forEach(e=>{total++;signs.appendChild(mkPhotoCard(e));});
+    row.appendChild(signs); grid.appendChild(row);
   });
   document.getElementById('ttsCount').textContent=total+' signs';
-  if(!total)showToast('No recognized ISL characters found');
+  if(!total) showToast('No recognized ISL characters found');
 }
-let animIv=null;
+
+let animTimer=null;
 function animTTS(){
-  const txt=document.getElementById('ttsIn').value.toUpperCase().trim();
-  if(!txt){showToast('Type something first');return;}
-  doTTS();const cards=document.querySelectorAll('#ttsGrid .spc');if(!cards.length)return;
-  clearInterval(animIv);let i=0;cards.forEach(c=>c.classList.remove('hl'));
+  const txt=document.getElementById('ttsInput').value.toUpperCase().trim();
+  if(!txt){showToast('Please type something first');return;}
+  doTTS();
+  const cards=document.querySelectorAll('#ttsGrid .spc');
+  if(!cards.length)return;
+  clearInterval(animTimer); let i=0;
+  cards.forEach(c=>c.classList.remove('hl'));
   const spd=parseInt(document.getElementById('animSpd').value);
-  animIv=setInterval(()=>{
+  animTimer=setInterval(()=>{
     cards.forEach(c=>c.classList.remove('hl'));
     if(i<cards.length){cards[i].classList.add('hl');cards[i].scrollIntoView({behavior:'smooth',block:'nearest'});i++;}
-    else{clearInterval(animIv);showToast('✅ Done!');}
+    else{clearInterval(animTimer);showToast('✅ Animation complete!');}
   },spd);
 }
-function clearTTS(){document.getElementById('ttsIn').value='';doTTS();clearInterval(animIv);}
+function clearTTS(){document.getElementById('ttsInput').value='';doTTS();clearInterval(animTimer);}
 
-// ── DICTIONARY ──
+// ════════════════════════════════════════════
+// DICTIONARY
+// ════════════════════════════════════════════
 function buildDict(){
-  const ag=document.getElementById('dictA'),ng=document.getElementById('dictN');
-  ag.innerHTML='';ng.innerHTML='';
+  const ag=document.getElementById('dictA'), ng=document.getElementById('dictN');
+  ag.innerHTML=''; ng.innerHTML='';
   DS.filter(d=>d.type==='letter'&&d.status==='active').forEach(d=>ag.appendChild(mkDictCard(d)));
   DS.filter(d=>d.type==='number'&&d.status==='active').forEach(d=>ng.appendChild(mkDictCard(d)));
 }
 function mkDictCard(d){
-  const c=document.createElement('div');c.className='dict-card';
-  const url=getImgUrl(d.char);
+  const c=document.createElement('div'); c.className='dc';
+  const url=getImg(d.char);
   const imgH=url
-    ?`<img class="dict-img" src="${url}" alt="${d.char}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="dict-fb" style="display:none;">${d.emoji}</div>`
-    :`<div class="dict-fb">${d.emoji}</div>`;
-  c.innerHTML=`${imgH}<div class="dict-body"><div class="dict-ch">${d.char}</div><div class="dict-nm">${d.name}</div><div class="dict-dc">${d.desc.slice(0,40)}${d.desc.length>40?'…':''}</div></div>`;
-  c.onclick=()=>openSM(d);return c;
+    ?`<img class="dc-img" src="${url}" alt="${d.char}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="dc-fb" style="display:none">${d.emoji}</div>`
+    :`<div class="dc-fb">${d.emoji}</div>`;
+  c.innerHTML=`${imgH}<div class="dc-body"><div class="dc-ch">${d.char}</div><div class="dc-nm">${d.name}</div><div class="dc-ds">${d.desc.slice(0,42)}${d.desc.length>42?'…':''}</div></div>`;
+  c.onclick=()=>openSignModal(d);
+  return c;
 }
 function switchDict(t){
   document.getElementById('dictA').style.display=t==='a'?'grid':'none';
   document.getElementById('dictN').style.display=t==='n'?'grid':'none';
-  document.querySelectorAll('.dtab').forEach((el,i)=>el.classList.toggle('active',(i===0&&t==='a')||(i===1&&t==='n')));
+  document.querySelectorAll('.dtab').forEach((el,i)=>el.classList.toggle('on',(i===0&&t==='a')||(i===1&&t==='n')));
 }
 
-// ── SIGN MODAL ──
-function openSM(d){
+// ════════════════════════════════════════════
+// SIGN MODAL
+// ════════════════════════════════════════════
+function openSignModal(d){
   document.getElementById('mCh').textContent=d.char;
   document.getElementById('mEm').textContent=d.emoji;
   document.getElementById('mNm').textContent=d.name;
   document.getElementById('mDc').textContent=d.desc;
   document.getElementById('mSt').innerHTML=(d.steps||[]).map(s=>`<li>${s}</li>`).join('');
-  document.getElementById('signMod').classList.add('open');
+  document.getElementById('signModal').classList.add('open');
 }
-function closeSM(e){if(!e||e.target===document.getElementById('signMod'))document.getElementById('signMod').classList.remove('open');}
+function closeSignModal(e){
+  if(!e||e.target===document.getElementById('signModal'))
+    document.getElementById('signModal').classList.remove('open');
+}
 
-// ── LOGIN ──
-let adminIn=false;
-function openLogin(){if(adminIn){showAdmin();return;}document.getElementById('loginMod').classList.add('open');setTimeout(()=>document.getElementById('lUser').focus(),100);}
-function closeLogin(e){if(!e||e.target===document.getElementById('loginMod'))document.getElementById('loginMod').classList.remove('open');}
+// ════════════════════════════════════════════
+// LOGIN & ADMIN
+// ════════════════════════════════════════════
+function openLogin(){
+  if(adminLoggedIn){showAdminPanel();return;}
+  document.getElementById('loginModal').classList.add('open');
+  setTimeout(()=>document.getElementById('lUser').focus(),100);
+}
+function closeLoginModal(e){
+  if(!e||e.target===document.getElementById('loginModal'))
+    document.getElementById('loginModal').classList.remove('open');
+}
 function doLogin(){
   const u=document.getElementById('lUser').value.trim();
   const p=document.getElementById('lPass').value.trim();
   const err=document.getElementById('lErr');
   if(u==='om14'&&p==='1412'){
-    adminIn=true;
-    document.getElementById('loginMod').classList.remove('open');
-    document.getElementById('lUser').value='';document.getElementById('lPass').value='';
+    adminLoggedIn=true;
+    document.getElementById('loginModal').classList.remove('open');
+    document.getElementById('lUser').value='';
+    document.getElementById('lPass').value='';
     err.classList.remove('show');
-    showAdmin();showToast('👋 Welcome, Om! Admin panel ready.');
-  }else{
+    showAdminPanel();
+    showToast('👋 Welcome back, Om! Admin panel unlocked.');
+  } else {
     err.classList.add('show');
     document.getElementById('lPass').value='';
     document.getElementById('lPass').focus();
   }
 }
 function logoutAdmin(){
-  adminIn=false;
+  adminLoggedIn=false;
   document.getElementById('sec-admin').style.display='none';
-  goHome();showToast('👋 Logged out');
+  goHome();
+  showToast('👋 Logged out of admin panel');
 }
-
-// ── ADMIN ──
-function showAdmin(){
-  TABS.forEach(t=>{const s=document.getElementById('sec-'+t);if(s)s.classList.remove('active');});
+function showAdminPanel(){
+  TABS.forEach(t=>{const s=document.getElementById('sec-'+t);if(s)s.classList.remove('on');});
   document.getElementById('sec-admin').style.display='block';
   document.getElementById('heroArea').style.display='none';
   document.getElementById('tabNav').style.display='flex';
-  updStats();renderDS();window.scrollTo({top:0,behavior:'smooth'});
+  updStats(); renderDS();
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 function switchAdmin(p){
   ['dataset','add','import','settings'].forEach(x=>{
-    document.getElementById('ap-'+x).classList.toggle('active',x===p);
-    document.getElementById('anav-'+x).classList.toggle('active',x===p);
+    document.getElementById('ap-'+x).classList.toggle('on',x===p);
+    document.getElementById('anav-'+x).classList.toggle('on',x===p);
   });
-  if(p==='add'&&editIdx===null)resetForm();
+  if(p==='add'&&editIdx===null) resetForm();
 }
 function updStats(){
   document.getElementById('stTotal').textContent=DS.length;
@@ -934,21 +1665,21 @@ function updStats(){
 }
 function renderDS(list){
   const data=list||DS;
-  const tb=document.getElementById('dsTbody');tb.innerHTML='';
+  const tb=document.getElementById('dsTbody'); tb.innerHTML='';
   data.forEach(d=>{
     const ri=DS.indexOf(d);
     const tr=document.createElement('tr');
     tr.innerHTML=`
-      <td style="color:var(--text3);font-size:0.76rem;">${ri+1}</td>
-      <td><strong style="font-family:'Syne',sans-serif;font-size:1rem;color:var(--accent2);">${d.char}</strong></td>
-      <td><span class="dsbg bg-${d.type==='letter'?'let':d.type==='number'?'num':'wrd'}">${d.type}</span></td>
-      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.82rem;">${d.desc}</td>
-      <td><span class="dsbg ${d.status==='active'?'bg-act':'bg-inact'}">${d.status}</span></td>
+      <td style="color:var(--text3);font-size:0.76rem">${ri+1}</td>
+      <td><strong style="font-family:'Outfit',sans-serif;font-size:1.05rem;color:var(--accent);letter-spacing:-0.02em">${d.char}</strong></td>
+      <td><span class="dbg bg-${d.type==='letter'?'let':d.type==='number'?'num':'wrd'}">${d.type}</span></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.82rem">${d.desc}</td>
+      <td><span class="dbg ${d.status==='active'?'bg-act':'bg-inact'}">${d.status}</span></td>
       <td>
-        <div style="display:flex;gap:5px;">
-          <button class="btn btn-s btn-xs" onclick="editSign(${ri})">✏️</button>
-          <button class="btn btn-t btn-xs" onclick="togStatus(${ri})">${d.status==='active'?'⏸':'▶'}</button>
-          <button class="btn btn-d btn-xs" onclick="delSign(${ri})">🗑</button>
+        <div style="display:flex;gap:5px">
+          <button class="btn b-sec b-xs" onclick="editSign(${ri})">✏️</button>
+          <button class="btn b-teal b-xs" onclick="togStatus(${ri})">${d.status==='active'?'⏸':'▶'}</button>
+          <button class="btn b-danger b-xs" onclick="delSign(${ri})">🗑</button>
         </div>
       </td>`;
     tb.appendChild(tr);
@@ -956,9 +1687,12 @@ function renderDS(list){
   document.getElementById('dsFooter').textContent=`Showing ${data.length} of ${DS.length} entries`;
 }
 function filterDS(){
-  const q=document.getElementById('dsSearch').value.toLowerCase();
-  const f=document.getElementById('dsFilter').value;
-  renderDS(DS.filter(d=>(!q||d.char.toLowerCase().includes(q)||d.name.toLowerCase().includes(q)||d.desc.toLowerCase().includes(q))&&(!f||d.type===f)));
+  const q=document.getElementById('dsQ').value.toLowerCase();
+  const f=document.getElementById('dsF').value;
+  renderDS(DS.filter(d=>(
+    (!q||d.char.toLowerCase().includes(q)||d.name.toLowerCase().includes(q)||d.desc.toLowerCase().includes(q))&&
+    (!f||d.type===f)
+  )));
 }
 function saveSign(){
   const char=document.getElementById('fC').value.toUpperCase().trim();
@@ -969,83 +1703,124 @@ function saveSign(){
   const stepsRaw=document.getElementById('fS').value.trim();
   const img=document.getElementById('fI').value.trim();
   const status=document.getElementById('fSt').value;
-  if(!char||!name||!desc){showToast('⚠️ Fill Character, Name and Description');return;}
+  if(!char||!name||!desc){showToast('⚠️ Please fill Character, Name and Description');return;}
   const entry={char,type,name,emoji:emoji||'🤟',desc,steps:stepsRaw?stepsRaw.split('\n').filter(s=>s.trim()):[],img,status,custom:true};
-  if(editIdx!==null){DS[editIdx]={...DS[editIdx],...entry};editIdx=null;document.getElementById('formLbl').textContent='Add New Sign';showToast('✅ Updated: '+char);}
-  else{const ex=DS.findIndex(d=>d.char===char);if(ex>=0){DS[ex]={...DS[ex],...entry};showToast('♻️ Updated: '+char);}else{DS.push(entry);showToast('✅ Added: '+char);}}
+  if(editIdx!==null){
+    DS[editIdx]={...DS[editIdx],...entry};
+    editIdx=null;document.getElementById('formLbl').textContent='Add New Sign';
+    showToast('✅ Sign updated: '+char);
+  } else {
+    const ex=DS.findIndex(d=>d.char===char);
+    if(ex>=0){DS[ex]={...DS[ex],...entry};showToast('♻️ Updated existing: '+char);}
+    else{DS.push(entry);showToast('✅ New sign added: '+char);}
+  }
   updStats();renderDS();buildDict();resetForm();switchAdmin('dataset');
 }
 function editSign(idx){
-  const d=DS[idx];editIdx=idx;
-  document.getElementById('fC').value=d.char;document.getElementById('fT').value=d.type;
-  document.getElementById('fN').value=d.name;document.getElementById('fE').value=d.emoji;
-  document.getElementById('fD').value=d.desc;document.getElementById('fS').value=(d.steps||[]).join('\n');
-  document.getElementById('fI').value=d.img||'';document.getElementById('fSt').value=d.status;
-  document.getElementById('formLbl').textContent='Edit: '+d.char;
+  const d=DS[idx]; editIdx=idx;
+  document.getElementById('fC').value=d.char;
+  document.getElementById('fT').value=d.type;
+  document.getElementById('fN').value=d.name;
+  document.getElementById('fE').value=d.emoji;
+  document.getElementById('fD').value=d.desc;
+  document.getElementById('fS').value=(d.steps||[]).join('\n');
+  document.getElementById('fI').value=d.img||'';
+  document.getElementById('fSt').value=d.status;
+  document.getElementById('formLbl').textContent='Edit Sign: '+d.char;
   switchAdmin('add');showToast('✏️ Editing: '+d.char);
 }
 function delSign(idx){
-  if(!confirm(`Delete "${DS[idx].char} — ${DS[idx].name}"?`))return;
-  DS.splice(idx,1);updStats();renderDS();buildDict();showToast('🗑 Deleted');
+  if(!confirm(`Delete sign "${DS[idx].char} — ${DS[idx].name}"?`))return;
+  DS.splice(idx,1);updStats();renderDS();buildDict();showToast('🗑 Sign deleted');
 }
 function togStatus(idx){
   DS[idx].status=DS[idx].status==='active'?'inactive':'active';
-  updStats();renderDS();buildDict();showToast((DS[idx].status==='active'?'✅ Active':'⏸ Inactive')+': '+DS[idx].char);
+  updStats();renderDS();buildDict();
+  showToast((DS[idx].status==='active'?'✅ Activated':'⏸ Deactivated')+': '+DS[idx].char);
 }
 function resetForm(){
   editIdx=null;
   ['fC','fN','fE','fD','fS','fI'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('fT').value='letter';document.getElementById('fSt').value='active';
+  document.getElementById('fT').value='letter';
+  document.getElementById('fSt').value='active';
   document.getElementById('formLbl').textContent='Add New Sign';
 }
 function handleCSV(input){
-  const file=input.files[0];if(!file)return;
+  const file=input.files[0]; if(!file)return;
   const reader=new FileReader();
   reader.onload=e=>{
     const lines=e.target.result.split('\n').filter(l=>l.trim());
-    if(lines.length<2){showToast('⚠️ CSV empty');return;}
-    const headers=lines[0].split(',').map(h=>h.trim().toLowerCase());
+    if(lines.length<2){showToast('⚠️ CSV appears empty');return;}
+    const headers=lines[0].split(',').map(h=>h.trim().toLowerCase().replace(/['"]/g,''));
     let added=0,updated=0;
     for(let i=1;i<lines.length;i++){
-      const vals=lines[i].split(',');
-      const row={};headers.forEach((h,j)=>row[h]=(vals[j]||'').replace(/^"|"$/g,'').trim());
+      const raw=lines[i];
+      // Handle quoted fields
+      const vals=raw.match(/("([^"]*)"|[^,]+|(?<=,)(?=,)|(?<=,)$|^(?=,))/g)||[];
+      const row={};
+      headers.forEach((h,j)=>row[h]=(vals[j]||'').replace(/^"|"$/g,'').trim());
       if(!row.char)continue;
-      const entry={char:row.char.toUpperCase(),type:row.type||'letter',name:row.name||'Sign '+row.char,emoji:row.emoji||'🤟',desc:row.description||row.desc||'',steps:(row.steps||'').split('|').filter(s=>s),img:row.image_url||row.img||'',status:row.status||'active',custom:true};
+      const entry={
+        char:row.char.toUpperCase(),type:row.type||'letter',
+        name:row.name||'Sign '+row.char,emoji:row.emoji||'🤟',
+        desc:row.description||row.desc||'',
+        steps:(row.steps||'').split('|').filter(s=>s),
+        img:row.image_url||row.img||'',
+        status:row.status||'active',custom:true
+      };
       const idx=DS.findIndex(d=>d.char===entry.char);
-      if(idx>=0){DS[idx]={...DS[idx],...entry};updated++;}else{DS.push(entry);added++;}
+      if(idx>=0){DS[idx]={...DS[idx],...entry};updated++;}
+      else{DS.push(entry);added++;}
     }
-    updStats();renderDS();buildDict();showToast(`✅ CSV: +${added} new, ~${updated} updated`);input.value='';
+    updStats();renderDS();buildDict();
+    showToast(`✅ CSV imported: +${added} new, ~${updated} updated`);
+    input.value='';
   };
   reader.readAsText(file);
 }
-function dropCSV(e){
+function onDropCSV(e){
   e.preventDefault();document.getElementById('impZone').classList.remove('drag');
   const file=e.dataTransfer.files[0];
-  if(file&&file.name.endsWith('.csv')){const dt=new DataTransfer();dt.items.add(file);const inp=document.getElementById('csvF');inp.files=dt.files;handleCSV(inp);}
-  else showToast('⚠️ Drop a .csv file');
+  if(file&&file.name.endsWith('.csv')){
+    const dt=new DataTransfer();dt.items.add(file);
+    const inp=document.getElementById('csvInput');inp.files=dt.files;handleCSV(inp);
+  } else showToast('⚠️ Please drop a .csv file');
 }
 function exportCSV(){
   const hdr='char,type,name,emoji,description,steps,image_url,status';
   const rows=DS.map(d=>`${d.char},${d.type},"${d.name}","${d.emoji}","${d.desc}","${(d.steps||[]).join('|')}","${d.img||''}",${d.status}`);
-  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([hdr,...rows].join('\n'));a.download='isl_dataset.csv';a.click();showToast('⬇ Exported');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([hdr,...rows].join('\n'));
+  a.download='isl_dataset_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();showToast('⬇ Exported isl_dataset.csv');
 }
 function dlTemplate(){
-  const csv=`char,type,name,emoji,description,steps,image_url,status\nA,letter,Letter A,🤙,"Closed fist with thumb","Form a fist|Thumb beside index|Palm out|Hold steady",,active\n1,number,Number 1,☝️,"Index finger up","Extend index|Curl others|Hold upright|Palm in",,active\nHELLO,word,Word Hello,👋,"Wave greeting","Open hand|Wave side to side|Palm out",,active`;
-  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='isl_template.csv';a.click();showToast('⬇ Template downloaded');
+  const csv=`char,type,name,emoji,description,steps,image_url,status
+A,letter,Letter A,🤙,"Closed fist with thumb alongside","Form a fist|Thumb beside index|Palm out|Hold steady",,active
+1,number,Number 1,☝️,"Index finger pointing up","Extend index|Curl others|Hold upright|Palm in",,active
+HELLO,word,Word Hello,👋,"Wave greeting","Open hand|Wave side to side|Palm out|Smile",,active`;
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='isl_template.csv';a.click();showToast('⬇ Template downloaded');
 }
-function clearCustom(){
-  if(!confirm('Delete all CUSTOM signs? Built-in A-Z and 0-9 are preserved.'))return;
+function clearCustomSigns(){
+  if(!confirm('Delete all CUSTOM signs? Built-in A–Z and 0–9 are preserved.'))return;
   DS=DS.filter(d=>!d.custom);updStats();renderDS();buildDict();showToast('🗑 Custom signs cleared');
 }
 
-// ── TOAST ──
+// ════════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════════
 let toastT;
 function showToast(msg){
-  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
-  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3000);
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3200);
 }
 
-// ── INIT ──
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
 initFloats();
 buildDict();
 document.getElementById('heroArea').style.display='';
